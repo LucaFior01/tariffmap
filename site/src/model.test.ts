@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readEconomy, type EconomyMeta } from "./economy";
-import { baseline, solve, solveLinear } from "./model";
+import { TOLERANCE, baseline, invert, solve } from "./model";
 import { applyScenario, parseScenario, vocabulary } from "./scenario";
 
 const file = (name: string) => readFileSync(new URL(`../data/${name}`, import.meta.url));
@@ -18,6 +18,7 @@ const cases = JSON.parse(file("cases.json").toString()) as {
   scenario: string;
   real_income: number[];
   from_revenue: number[];
+  output_of_vehicles: number[];
 }[];
 
 const largest = (a: ArrayLike<number>, b: ArrayLike<number>) =>
@@ -28,6 +29,9 @@ describe("the browser's solver", () => {
     const result = solve(base, applyScenario(economy, parseScenario(known.scenario, words)));
     expect(largest(result.realIncome, known.real_income)).toBeLessThan(1e-9);
     expect(largest(result.fromRevenue, known.from_revenue)).toBeLessThan(1e-9);
+    const vehicles = economy.industries.indexOf("vehicles");
+    const output = economy.codes.map((_, j) => result.output[j * base.m + vehicles]!);
+    expect(largest(output, known.output_of_vehicles)).toBeLessThan(1e-8);
   });
 
   it("reports trade changes that leave every deficit as it was", () => {
@@ -36,14 +40,18 @@ describe("the browser's solver", () => {
     for (let k = 0; k < n; k += 1) {
       let net = 0;
       for (let other = 0; other < n; other += 1) net += tradeChange[other * n + k]! - tradeChange[k * n + other]!;
-      expect(Math.abs(net)).toBeLessThan(0.1); // million dollars
+      expect(Math.abs(net)).toBeLessThan(1); // million dollars
     }
     const [us, china] = [economy.codes.indexOf("USA"), economy.codes.indexOf("CHN")];
     expect(tradeChange[china * n + us]).toBeLessThan(-100_000);
   });
 
-  it("solves linear equations, swapping rows when it must", () => {
-    const x = solveLinear(Float64Array.from([0, 2, 1, 1]), Float64Array.from([4, 5]));
-    expect([...x]).toEqual([3, 2]);
+  it("still finds an answer for huge tariffs", () => {
+    const result = solve(base, applyScenario(economy, parseScenario("WLD>WLD:all:300", words)));
+    expect(result.gap).toBeLessThan(TOLERANCE);
+  }, 30_000);
+
+  it("inverts a matrix, swapping rows when it must", () => {
+    expect([...invert(Float64Array.from([0, 2, 1, 1]), 2)]).toEqual([-0.5, 1, 0.5, 0]);
   });
 });

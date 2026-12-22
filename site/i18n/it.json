@@ -74,5 +74,9 @@
   "zoom_reset": "Mondo intero",
   "map_label": "Mappa del mondo con la variazione del reddito reale",
   "download_csv": "Scarica questi risultati (CSV)",
-  "about_title": "Il modello"
+  "about_title": "Il modello",
+  "story_metals": "Dazio USA sui metalli",
+  "note_metals": "Gli Stati Uniti aggiungono 25 punti sui metalli di tutti. I metalli servono per auto e macchinari: scegli gli Stati Uniti e guarda le altre industrie.",
+  "output_shift": "Produzione, variazioni maggiori",
+  "warn_inputs": "I dati non dicono che cosa comprano le sue industrie l'una dall'altra: usiamo la media del resto del mondo."
 }

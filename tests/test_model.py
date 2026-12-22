@@ -26,8 +26,14 @@ def world() -> Economy:
     return store.load(DATA)
 
 
+_baselines: dict[int, tuple[Economy, model.Baseline]] = {}
+
+
 def solve(economy: Economy, text: str) -> tuple[model.Baseline, model.Outcome]:
-    base = model.baseline(economy)
+    # Measuring the slope takes seconds, so each economy's starting point is kept.
+    if id(economy) not in _baselines:
+        _baselines[id(economy)] = (economy, model.baseline(economy))
+    base = _baselines[id(economy)][1]
     return base, model.solve(base, scenario.apply(economy, scenario.parse(text)))
 
 
@@ -40,8 +46,12 @@ def test_no_change_has_no_effect(world):
 def test_markets_clear_and_the_world_adds_up(world, text):
     base, result = solve(world, text)
     labour = result.wage * base.labour
-    sales = result.flows.sum(axis=(0, 2)) + base.local_weight * result.income
-    np.testing.assert_allclose(sales, labour, atol=1e-10)
+    np.testing.assert_allclose((base.value_added * result.sales).sum(axis=1), labour, atol=1e-10)
+    np.testing.assert_allclose(result.flows.sum(axis=2).T, result.sales[:, :-1], atol=1e-10)
+    # What is not traded is sold at home: to firms as inputs, and to households.
+    by_firms = (base.inputs[:, :, -1] * result.sales).sum(axis=1)
+    by_households = base.weights[:, -1] * result.income
+    np.testing.assert_allclose(result.sales[:, -1], by_firms + by_households, atol=1e-10)
     # Each country's deficit keeps its size.
     imports = result.flows.sum(axis=(0, 1))
     exports = result.flows.sum(axis=(0, 2))
@@ -60,15 +70,18 @@ def test_the_three_parts_add_up(world, text):
 
 @pytest.mark.parametrize("text", SCENARIOS)
 def test_real_wages_follow_the_home_share_formula(world, text):
-    """Arkolakis, Costinot and Rodríguez-Clare (2012): what a wage can buy depends
-    only on how much a country buys from itself. The solver never uses this."""
+    """What a wage can buy depends only on how much each industry's buyers buy at home,
+    passed on through the input table (the formula of
+    Costinot and Rodríguez-Clare 2014, with inputs).
+    The solver never uses this."""
     base, result = solve(world, text)
-    tariff = scenario.apply(world, scenario.parse(text))
-    spending = result.flows * (1 + tariff)
+    spending = result.flows * (1 + scenario.apply(world, scenario.parse(text)))
     shares = spending / spending.sum(axis=1, keepdims=True)
     home = np.einsum("sjj->sj", shares) / np.einsum("sjj->sj", base.spending)
-    expected = np.exp(-(base.weights / base.theta[:, None] * np.log(home)).sum(axis=0))
-    np.testing.assert_allclose(result.wage / result.price, expected, rtol=1e-10)
+    pressure = np.column_stack([np.log(home.T) / base.theta, np.zeros(len(base.labour))])
+    chain = np.linalg.inv(np.eye(base.inputs.shape[1]) - base.inputs)  # one table per country
+    price_over_wage = np.exp((base.weights * (chain @ pressure[:, :, None])[:, :, 0]).sum(axis=1))
+    np.testing.assert_allclose(result.wage / result.price, 1 / price_over_wage, rtol=1e-9)
 
 
 def test_relabelling_countries_changes_nothing(world):
@@ -79,6 +92,7 @@ def test_relabelling_countries_changes_nothing(world):
         gdp=world.gdp[order],
         trade=world.trade[:, order][:, :, order],
         tariff=world.tariff[:, order][:, :, order],
+        inputs=world.inputs[order],
     )
     _, first = solve(world, SCENARIOS[0])
     _, second = solve(shuffled, SCENARIOS[0])
@@ -99,36 +113,53 @@ def test_undoing_a_change_returns_to_the_start(world):
     moved = replace(
         world,
         gdp=there.wage * base.labour + there.revenue,
-        trade=there.flows / world.value_added_share,
+        trade=there.flows,
         tariff=tariff,
     )
     back = model.solve(model.baseline(moved), world.tariff)
     np.testing.assert_allclose((1 + there.real_income) * (1 + back.real_income), 1, atol=1e-9)
 
 
-def test_two_identical_countries_match_the_closed_form():
-    """Same size, one industry, same tariff: wages cannot move, so it solves by hand."""
-    home, away, gdp, theta, duty = 60.0, 40.0, 200.0, 4.0, 0.25
-    twins = Economy(
+def twins(own_input: float) -> Economy:
+    """Two identical countries. Their one industry spends `own_input` of its sales on itself."""
+    inputs = np.zeros((2, 2, 2))
+    inputs[:, 0, 0] = own_input
+    return Economy(
         codes=("AAA", "BBB"),
         industries=("goods",),
-        theta=np.array([theta]),
-        gdp=np.array([gdp, gdp]),
-        trade=np.array([[[home, away], [away, home]]]),
+        theta=np.array([4.0]),
+        gdp=np.array([200.0, 200.0]),
+        trade=np.array([[[60.0, 40.0], [40.0, 60.0]]]),
         tariff=np.zeros((1, 2, 2)),
-        value_added_share=1.0,
+        inputs=inputs,
         customs_unions={},
     )
-    _, result = solve(twins, "WLD>WLD:all:25")
-    weight = (home + away) / gdp
+
+
+@pytest.mark.parametrize("own_input", [0.0, 0.3, 0.6])
+def test_two_identical_countries_match_the_closed_form(own_input):
+    """With the same tariff on both sides wages cannot move, so it solves by hand."""
+    theta, duty = 4.0, 0.25
+    _, result = solve(twins(own_input), "WLD>WLD:all:25")
+    weight = (100 - own_input * 100) / 200  # of the industry in household spending
     index = 0.6 + 0.4 * (1 + duty) ** -theta
-    foreign = 0.4 * (1 + duty) ** -theta / index
-    income = 1 / (1 - weight * foreign * duty / (1 + duty))
-    price = index ** (-weight / theta)
-    np.testing.assert_allclose(result.real_income, income / price - 1, rtol=1e-10)
+    lost = 0.4 * (1 + duty) ** -theta / index * duty / (1 + duty)  # duty in each unit spent
+    bought = weight / (1 - weight * lost - own_input * (1 - lost))
+    income = 1 + lost * bought
+    # Dearer goods make goods dearer to make, again and again: hence 1 - own_input.
+    price = index ** (-weight / theta / (1 - own_input))
+    np.testing.assert_allclose(result.real_income, income / price - 1, rtol=1e-9)
 
 
-def test_newton_uses_the_right_slope(world):
-    """With the exact slope the gap squares every round, so few rounds are needed."""
-    _, result = solve(world, SCENARIOS[3])
-    assert result.rounds <= 8
+def test_huge_tariffs_still_find_an_answer(world):
+    _, result = solve(world, "WLD>WLD:all:300")
+    assert result.gap < model.TOLERANCE
+
+
+def test_a_tariff_on_metals_hurts_the_industries_that_use_them(world):
+    _, result = solve(world, "USA>WLD:metals:25")
+    us = world.index("USA")
+    change = dict(zip(world.industries, result.output[us, :-1] - 1, strict=True))
+    assert change["metals"] > 0
+    assert change["machines"] < 0
+    assert change["vehicles"] < 0

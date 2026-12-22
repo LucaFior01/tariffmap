@@ -74,5 +74,9 @@
   "zoom_reset": "Whole world",
   "map_label": "World map of the change in real income",
   "download_csv": "Download these results (CSV)",
-  "about_title": "About the model"
+  "about_title": "About the model",
+  "story_metals": "US tariff on metals",
+  "note_metals": "The US adds 25 points on metals from everyone. Metals go into cars and machines, so choose the United States and look at its other industries.",
+  "output_shift": "Output, biggest shifts",
+  "warn_inputs": "What its industries buy from each other is not in the data, so an average of the rest of the world is used."
 }

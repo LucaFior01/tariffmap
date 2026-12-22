@@ -1,7 +1,7 @@
 // The card that explains one country's result.
 
 import type { Economy, EconomyMeta } from "./economy";
-import { formatDollars, formatPercent, t, type StringKey } from "./i18n";
+import { formatDollars, formatPercent, industryName, t, type StringKey } from "./i18n";
 import type { Outcome } from "./model";
 import type { Language } from "./state";
 
@@ -19,6 +19,18 @@ export function biggestShifts(
   }))
     .filter((shift) => shift.partner !== country && Math.abs(shift.change) >= 1)
     .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
+    .slice(0, count);
+}
+
+/** Industries whose output moves most in money terms, as changes in the amount produced. */
+export function biggestIndustries(
+  output: ArrayLike<number>,
+  sales: ArrayLike<number>,
+  count = 3,
+): { industry: number; change: number }[] {
+  return Array.from(output, (hat, industry) => ({ industry, change: hat - 1 }))
+    .filter(({ change }) => Math.abs(change) >= 5e-5)
+    .sort((a, b) => Math.abs(b.change) * (sales[b.industry] ?? 0) - Math.abs(a.change) * (sales[a.industry] ?? 0))
     .slice(0, count);
 }
 
@@ -63,8 +75,18 @@ export function cardHtml(content: CardContent): string {
       .join("");
     return rows === "" ? "" : `<h3>${t(lang, `${side}_shift`)}</h3><dl class="card-rows">${rows}</dl>`;
   };
+  const m = economy.industries.length + 1;
+  const sales = economy.industries.map((_, s) => {
+    let sold = 0;
+    for (let j = 0; j < economy.codes.length; j += 1) sold += economy.trade[(s * economy.codes.length + k) * economy.codes.length + j] ?? 0;
+    return sold;
+  });
+  const industries = biggestIndustries(outcome.output.slice(k * m, (k + 1) * m - 1), sales)
+    .map(({ industry, change }) => `<div><dt>${industryName(lang, economy.industries[industry] ?? "")}</dt><dd>${formatPercent(lang, change)}</dd></div>`)
+    .join("");
   const warnings = [
     meta.checks.home_sales_all_estimated.includes(code) ? t(lang, "warn_home") : "",
+    meta.checks.inputs_borrowed.includes(code) ? t(lang, "warn_inputs") : "",
     meta.checks.tariff_filled_importers.includes(code) ? t(lang, "warn_tariff") : "",
   ].filter(Boolean);
   const gdp = economy.gdp[k] ?? 0;
@@ -79,6 +101,7 @@ export function cardHtml(content: CardContent): string {
       <div><dt>${t(lang, "wage")}</dt><dd>${formatPercent(lang, (outcome.wage[k] ?? 1) - 1)}</dd></div>
       <div><dt>${t(lang, "price")}</dt><dd>${formatPercent(lang, (outcome.price[k] ?? 1) - 1)}</dd></div>
     </dl>
+    ${industries === "" ? "" : `<h3>${t(lang, "output_shift")}</h3><dl class="card-rows">${industries}</dl>`}
     ${shifts("exports")}${shifts("imports")}
     ${warnings.map((text) => `<p class="card-warning">${text}</p>`).join("")}`;
 }

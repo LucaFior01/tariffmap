@@ -6,12 +6,13 @@
 // from 8.0% to 21.1%.
 
 export interface Story {
-  id: "tradewar" | "everyone" | "zero";
+  id: "tradewar" | "metals" | "everyone" | "zero";
   scenario: string;
 }
 
 export const STORIES: readonly Story[] = [
   { id: "tradewar", scenario: "USA>CHN:all:18;CHN>USA:all:13.1" },
+  { id: "metals", scenario: "USA>WLD:metals:25" },
   { id: "everyone", scenario: "WLD>WLD:all:10" },
   { id: "zero", scenario: "zero" },
 ];

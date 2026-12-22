@@ -14,7 +14,7 @@ from numpy.typing import NDArray
 
 from tariffmap.economy import Array, Economy
 from tariffmap.industries import INDUSTRIES
-from tariffmap.sources import GDP_FILE, TRADEPROD_FILE
+from tariffmap.sources import GDP_FILE, ICIO_FILE, TRADEPROD_FILE
 
 Mask = NDArray[np.bool_]
 
@@ -22,15 +22,17 @@ BASE_YEAR = 2017
 REST = "ROW"
 
 # The Marshall Islands' imports (ships registered there) come out at 59 times their GDP.
-NONSENSICAL = ("MHL",)
+# Cambodia's factory sales, all estimated, come out at 1.6 times its GDP, and would need
+# more services than the country produces.
+NONSENSICAL = ("KHM", "MHL")
 
 # The World Bank's world total leaves Taiwan out, and TradeProd has no separate
 # Taiwan. IMF World Economic Outlook, October 2024, million US dollars.
 TAIWAN_GDP = 590_733.0
 
-# World manufacturing value added as a share of GDP in 2017, World Bank
-# (NV.IND.MANF.ZS, through Our World in Data).
-MANUFACTURING_SHARE_OF_GDP = 0.16251492
+# Firms buy at most this share of what a country has of any good, so that some is
+# left for households. The excess is moved to goods and services that are not traded.
+MAX_BOUGHT_BY_FIRMS = 0.95
 
 EU_2017 = tuple(
     "AUT BEL BGR CYP CZE DEU DNK ESP EST FIN FRA GBR GRC HRV HUN IRL ITA LTU LUX LVA MLT NLD "
@@ -90,6 +92,45 @@ def fill_tariffs(trade: Array, tariff: Array) -> tuple[Array, Mask]:
     return np.where(abroad, filled, 0.0), ~known & abroad & (trade > 0)
 
 
+def read_inputs(path: Path, year: int = BASE_YEAR) -> tuple[list[str], Array]:
+    """Who buys from whom, by country: [country, buyer, bought], as shares of the buyer's sales.
+
+    Imported and home-made inputs are added together. Where they come from is
+    TradeProd's job. Everything outside the nine industries is one sector, the last.
+    """
+    with zipfile.ZipFile(path) as archive, archive.open(f"{year}_SML.csv") as file:
+        table = pd.read_csv(file, index_col=0)
+    names = [name for name in table.index if "_" in name]  # leaves out taxes, value added, output
+    codes = sorted({name.split("_", 1)[0] for name in names})
+    sector = {icio: s for s, item in enumerate(INDUSTRIES) for icio in item.icio}
+    s = np.array([sector.get(name.split("_", 1)[1], len(INDUSTRIES)) for name in names])
+    c = np.array([codes.index(name.split("_", 1)[0]) for name in names])
+    count = len(INDUSTRIES) + 1
+    by_bought = np.zeros((count, len(names)))
+    np.add.at(by_bought, s, table.loc[names, names].to_numpy(dtype=float))
+    bought = np.zeros((len(codes), count, count))
+    sales = np.zeros((len(codes), count))
+    np.add.at(bought, (c, s), by_bought.T)
+    np.add.at(sales, (c, s), table.loc["OUT", names].to_numpy(dtype=float))
+    return codes, bought / sales[:, :, None]
+
+
+def fit_inputs(inputs: Array, sales: Array, bought: Array, labour: Array) -> tuple[Array, Array]:
+    """Trim the inputs so that firms never buy more of a good than the country has.
+
+    The two sources differ a little, and nothing forces them to agree. Returns the
+    new inputs and the part of each input that was moved, [country, bought].
+    """
+    value_added = 1.0 - inputs.sum(axis=2)
+    local = (labour - (value_added[:, :-1] * sales).sum(axis=1)) / value_added[:, -1]
+    by_firms = np.einsum("jsk,js->jk", inputs, np.column_stack([sales, local]))[:, :-1]
+    keep = np.minimum(1.0, MAX_BOUGHT_BY_FIRMS * bought / by_firms)
+    fitted = inputs.copy()
+    fitted[:, :, :-1] *= keep[:, None, :]
+    fitted[:, :, -1] += (inputs[:, :, :-1] - fitted[:, :, :-1]).sum(axis=2)
+    return fitted, (1.0 - keep) * by_firms
+
+
 def to_fold(rows: pd.DataFrame, gdp: pd.Series) -> list[str]:
     """Economies that cannot stand on their own, and join the rest of the world.
 
@@ -140,7 +181,18 @@ def build(raw: Path) -> tuple[Economy, dict[str, Any]]:
     named = np.array([float(gdp[c]) for c in codes[:-1]])
     world_gdp = float(gdp["WLD"]) + TAIWAN_GDP
     all_gdp = np.append(named, world_gdp - named.sum())
-    value_added_share = MANUFACTURING_SHARE_OF_GDP * world_gdp / float(trade.sum())
+
+    icio_codes, table = read_inputs(raw / ICIO_FILE)
+    # A country the OECD does not cover takes its average for the rest of the world.
+    borrowed = [code for code in codes if code not in icio_codes]
+    inputs = np.array([table[icio_codes.index(REST if c in borrowed else c)] for c in codes])
+    duty_paid = trade * tariff
+    inputs, moved = fit_inputs(
+        inputs,
+        sales=trade.sum(axis=2).T,
+        bought=(trade + duty_paid).sum(axis=1).T,
+        labour=all_gdp - duty_paid.sum(axis=(0, 1)),
+    )
 
     economy = Economy(
         codes=tuple(codes),
@@ -149,10 +201,13 @@ def build(raw: Path) -> tuple[Economy, dict[str, Any]]:
         gdp=all_gdp,
         trade=trade,
         tariff=tariff,
-        value_added_share=value_added_share,
+        inputs=inputs,
         customs_unions={"EU": tuple(c for c in EU_2017 if c in position)},
     )
-    return economy, {"year": BASE_YEAR, "checks": _checks(rows, economy, filled, folded)}
+    checks = _checks(rows, economy, filled, folded)
+    checks["inputs_borrowed"] = [code for code in borrowed if code != REST]
+    checks["inputs_moved_share"] = round(float(moved.sum() / (trade + duty_paid).sum()), 4)
+    return economy, {"year": BASE_YEAR, "checks": checks}
 
 
 def _checks(

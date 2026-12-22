@@ -9,7 +9,8 @@ const economy: Economy = {
   gdp: [1, 1, 1],
   trade: new Float64Array(18).fill(1),
   tariff: new Float64Array(18).fill(0.05),
-  valueAddedShare: 1,
+  inputs: new Float64Array(27),
+  slope: new Float64Array(9),
   customsUnions: { EU: ["BBB", "CCC"] },
 };
 const words = vocabulary(economy);

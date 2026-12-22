@@ -7,7 +7,6 @@
 export interface EconomyMeta {
   countries: { code: string; gdp: number }[];
   industries: { key: string; theta: number }[];
-  value_added_share: number;
   customs_unions: Record<string, string[]>;
   year: number;
   checks: {
@@ -16,6 +15,8 @@ export interface EconomyMeta {
     tariff_filled_importers: string[];
     home_sales_estimated_share: number;
     home_sales_all_estimated: string[];
+    inputs_borrowed: string[];
+    inputs_moved_share: number;
   };
 }
 
@@ -26,25 +27,29 @@ export interface Economy {
   gdp: number[]; // million US dollars
   trade: Float64Array; // million US dollars, before duty
   tariff: Float64Array; // 0.1 is 10%
-  valueAddedShare: number;
+  inputs: Float64Array; // [country, buyer, bought]: share of the buyer's sales spent on it
+  slope: Float64Array; // [i, j]: how the market gap of i moves with the log wage of j, in 2017
   customsUnions: Record<string, string[]>;
 }
 
 export function readEconomy(meta: EconomyMeta, bytes: ArrayBuffer): Economy {
   const n = meta.countries.length;
   const cells = meta.industries.length * n * n;
-  if (bytes.byteLength !== 2 * 4 * cells) throw new Error("economy.bin does not match economy.json");
+  const sectors = meta.industries.length + 1; // the last one is everything that is not traded
+  const inputs = n * sectors * sectors;
+  if (bytes.byteLength !== 4 * (2 * cells + inputs + n * n)) throw new Error("economy.bin does not match economy.json");
   const view = new DataView(bytes);
-  const block = (start: number): Float64Array =>
-    Float64Array.from({ length: cells }, (_, k) => view.getFloat32(4 * (start + k), true));
+  const block = (start: number, length: number): Float64Array =>
+    Float64Array.from({ length }, (_, k) => view.getFloat32(4 * (start + k), true));
   return {
     codes: meta.countries.map((c) => c.code),
     industries: meta.industries.map((i) => i.key),
     theta: meta.industries.map((i) => i.theta),
     gdp: meta.countries.map((c) => c.gdp),
-    trade: block(0),
-    tariff: block(cells),
-    valueAddedShare: meta.value_added_share,
+    trade: block(0, cells),
+    tariff: block(cells, cells),
+    inputs: block(2 * cells, inputs),
+    slope: block(2 * cells + inputs, n * n),
     customsUnions: meta.customs_unions,
   };
 }
