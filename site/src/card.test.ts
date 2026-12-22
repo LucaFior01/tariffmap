@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { biggestShifts } from "./card";
+import { biggestIndustries, biggestShifts } from "./card";
 import { hitBack } from "./editor";
 
 describe("the country card", () => {
@@ -10,6 +10,13 @@ describe("the country card", () => {
       { partner: 1, change: -5 },
     ]);
     expect(biggestShifts(change, 3, 1, "imports", 1)).toEqual([{ partner: 2, change: -40 }]);
+  });
+
+  it("ranks industries by money but reports the change in amounts", () => {
+    expect(biggestIndustries([1.5, 0.75, 1], [1, 100, 1000])).toEqual([
+      { industry: 1, change: -0.25 },
+      { industry: 0, change: 0.5 },
+    ]);
   });
 });
 
