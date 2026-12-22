@@ -1,0 +1,816 @@
+{
+ "countries": [
+  {
+   "code": "AFG",
+   "gdp": 18753.456
+  },
+  {
+   "code": "AGO",
+   "gdp": 85629.599
+  },
+  {
+   "code": "ALB",
+   "gdp": 13246.038
+  },
+  {
+   "code": "ARE",
+   "gdp": 403365.06
+  },
+  {
+   "code": "ARG",
+   "gdp": 643628.393
+  },
+  {
+   "code": "ARM",
+   "gdp": 11527.459
+  },
+  {
+   "code": "AUS",
+   "gdp": 1335849.267
+  },
+  {
+   "code": "AUT",
+   "gdp": 414926.138
+  },
+  {
+   "code": "AZE",
+   "gdp": 40866.627
+  },
+  {
+   "code": "BDI",
+   "gdp": 2831.362
+  },
+  {
+   "code": "BEL",
+   "gdp": 500908.767
+  },
+  {
+   "code": "BEN",
+   "gdp": 15082.887
+  },
+  {
+   "code": "BFA",
+   "gdp": 14106.956
+  },
+  {
+   "code": "BGD",
+   "gdp": 293732.447
+  },
+  {
+   "code": "BGR",
+   "gdp": 59170.671
+  },
+  {
+   "code": "BHR",
+   "gdp": 37204.814
+  },
+  {
+   "code": "BHS",
+   "gdp": 12457.0
+  },
+  {
+   "code": "BIH",
+   "gdp": 18326.373
+  },
+  {
+   "code": "BLR",
+   "gdp": 54725.406
+  },
+  {
+   "code": "BLZ",
+   "gdp": 2265.801
+  },
+  {
+   "code": "BMU",
+   "gdp": 7142.316
+  },
+  {
+   "code": "BOL",
+   "gdp": 45927.44
+  },
+  {
+   "code": "BRA",
+   "gdp": 2063514.977
+  },
+  {
+   "code": "BRB",
+   "gdp": 5847.382
+  },
+  {
+   "code": "BRN",
+   "gdp": 12128.168
+  },
+  {
+   "code": "BTN",
+   "gdp": 2591.358
+  },
+  {
+   "code": "BWA",
+   "gdp": 16105.156
+  },
+  {
+   "code": "CAF",
+   "gdp": 3031.786
+  },
+  {
+   "code": "CAN",
+   "gdp": 1649269.497
+  },
+  {
+   "code": "CHE",
+   "gdp": 706660.444
+  },
+  {
+   "code": "CHL",
+   "gdp": 276154.26
+  },
+  {
+   "code": "CHN",
+   "gdp": 12537559.062
+  },
+  {
+   "code": "CIV",
+   "gdp": 52512.344
+  },
+  {
+   "code": "CMR",
+   "gdp": 36098.547
+  },
+  {
+   "code": "COG",
+   "gdp": 11834.473
+  },
+  {
+   "code": "COL",
+   "gdp": 311866.875
+  },
+  {
+   "code": "CPV",
+   "gdp": 1996.742
+  },
+  {
+   "code": "CRI",
+   "gdp": 60516.045
+  },
+  {
+   "code": "CUB",
+   "gdp": 96850.65
+  },
+  {
+   "code": "CYP",
+   "gdp": 22946.583
+  },
+  {
+   "code": "CZE",
+   "gdp": 221563.576
+  },
+  {
+   "code": "DEU",
+   "gdp": 3779755.061
+  },
+  {
+   "code": "DNK",
+   "gdp": 331610.594
+  },
+  {
+   "code": "DOM",
+   "gdp": 79070.275
+  },
+  {
+   "code": "DZA",
+   "gdp": 189880.897
+  },
+  {
+   "code": "ECU",
+   "gdp": 104467.486
+  },
+  {
+   "code": "EGY",
+   "gdp": 248362.772
+  },
+  {
+   "code": "ESP",
+   "gdp": 1321754.089
+  },
+  {
+   "code": "EST",
+   "gdp": 27469.462
+  },
+  {
+   "code": "ETH",
+   "gdp": 76366.082
+  },
+  {
+   "code": "FIN",
+   "gdp": 253846.138
+  },
+  {
+   "code": "FJI",
+   "gdp": 5353.469
+  },
+  {
+   "code": "FRA",
+   "gdp": 2588868.323
+  },
+  {
+   "code": "GAB",
+   "gdp": 14929.487
+  },
+  {
+   "code": "GBR",
+   "gdp": 2705795.328
+  },
+  {
+   "code": "GEO",
+   "gdp": 16473.125
+  },
+  {
+   "code": "GHA",
+   "gdp": 60385.409
+  },
+  {
+   "code": "GMB",
+   "gdp": 1504.909
+  },
+  {
+   "code": "GRC",
+   "gdp": 200381.104
+  },
+  {
+   "code": "GTM",
+   "gdp": 71653.781
+  },
+  {
+   "code": "HKG",
+   "gdp": 341273.29
+  },
+  {
+   "code": "HND",
+   "gdp": 23136.248
+  },
+  {
+   "code": "HRV",
+   "gdp": 56150.946
+  },
+  {
+   "code": "HTI",
+   "gdp": 15093.357
+  },
+  {
+   "code": "HUN",
+   "gdp": 143335.099
+  },
+  {
+   "code": "IDN",
+   "gdp": 1015618.744
+  },
+  {
+   "code": "IND",
+   "gdp": 2651474.263
+  },
+  {
+   "code": "IRL",
+   "gdp": 348204.919
+  },
+  {
+   "code": "IRN",
+   "gdp": 510239.893
+  },
+  {
+   "code": "ISL",
+   "gdp": 25060.086
+  },
+  {
+   "code": "ISR",
+   "gdp": 357360.817
+  },
+  {
+   "code": "ITA",
+   "gdp": 1967122.192
+  },
+  {
+   "code": "JAM",
+   "gdp": 15783.568
+  },
+  {
+   "code": "JOR",
+   "gdp": 45535.614
+  },
+  {
+   "code": "JPN",
+   "gdp": 5038231.632
+  },
+  {
+   "code": "KAZ",
+   "gdp": 166805.789
+  },
+  {
+   "code": "KEN",
+   "gdp": 82036.511
+  },
+  {
+   "code": "KGZ",
+   "gdp": 7702.938
+  },
+  {
+   "code": "KHM",
+   "gdp": 29355.666
+  },
+  {
+   "code": "KOR",
+   "gdp": 1710196.757
+  },
+  {
+   "code": "KWT",
+   "gdp": 120687.54
+  },
+  {
+   "code": "LAO",
+   "gdp": 17071.155
+  },
+  {
+   "code": "LBN",
+   "gdp": 52880.427
+  },
+  {
+   "code": "LBR",
+   "gdp": 3390.703
+  },
+  {
+   "code": "LBY",
+   "gdp": 67157.452
+  },
+  {
+   "code": "LCA",
+   "gdp": 1999.837
+  },
+  {
+   "code": "LKA",
+   "gdp": 94369.35
+  },
+  {
+   "code": "LTU",
+   "gdp": 47756.765
+  },
+  {
+   "code": "LUX",
+   "gdp": 65712.18
+  },
+  {
+   "code": "LVA",
+   "gdp": 29391.06
+  },
+  {
+   "code": "MAC",
+   "gdp": 50297.028
+  },
+  {
+   "code": "MAR",
+   "gdp": 118540.573
+  },
+  {
+   "code": "MDA",
+   "gdp": 9514.404
+  },
+  {
+   "code": "MDG",
+   "gdp": 13176.314
+  },
+  {
+   "code": "MDV",
+   "gdp": 4816.426
+  },
+  {
+   "code": "MEX",
+   "gdp": 1190721.476
+  },
+  {
+   "code": "MKD",
+   "gdp": 11307.057
+  },
+  {
+   "code": "MLI",
+   "gdp": 18308.362
+  },
+  {
+   "code": "MLT",
+   "gdp": 14161.375
+  },
+  {
+   "code": "MMR",
+   "gdp": 66053.04
+  },
+  {
+   "code": "MNE",
+   "gdp": 4803.965
+  },
+  {
+   "code": "MNG",
+   "gdp": 11480.848
+  },
+  {
+   "code": "MOZ",
+   "gdp": 13264.641
+  },
+  {
+   "code": "MUS",
+   "gdp": 14432.241
+  },
+  {
+   "code": "MWI",
+   "gdp": 8943.544
+  },
+  {
+   "code": "MYS",
+   "gdp": 319109.094
+  },
+  {
+   "code": "NAM",
+   "gdp": 12895.153
+  },
+  {
+   "code": "NER",
+   "gdp": 11359.273
+  },
+  {
+   "code": "NGA",
+   "gdp": 375745.731
+  },
+  {
+   "code": "NIC",
+   "gdp": 13785.858
+  },
+  {
+   "code": "NLD",
+   "gdp": 848233.538
+  },
+  {
+   "code": "NOR",
+   "gdp": 415673.182
+  },
+  {
+   "code": "NPL",
+   "gdp": 28971.589
+  },
+  {
+   "code": "NZL",
+   "gdp": 206561.943
+  },
+  {
+   "code": "OMN",
+   "gdp": 80856.697
+  },
+  {
+   "code": "PAK",
+   "gdp": 339205.535
+  },
+  {
+   "code": "PAN",
+   "gdp": 64327.689
+  },
+  {
+   "code": "PER",
+   "gdp": 211007.984
+  },
+  {
+   "code": "PHL",
+   "gdp": 328480.735
+  },
+  {
+   "code": "PNG",
+   "gdp": 22742.699
+  },
+  {
+   "code": "POL",
+   "gdp": 528356.677
+  },
+  {
+   "code": "PRT",
+   "gdp": 220862.991
+  },
+  {
+   "code": "PRY",
+   "gdp": 38997.13
+  },
+  {
+   "code": "PSE",
+   "gdp": 16128.0
+  },
+  {
+   "code": "QAT",
+   "gdp": 161099.122
+  },
+  {
+   "code": "ROU",
+   "gdp": 210147.386
+  },
+  {
+   "code": "RUS",
+   "gdp": 1574199.36
+  },
+  {
+   "code": "RWA",
+   "gdp": 9164.345
+  },
+  {
+   "code": "SAU",
+   "gdp": 741266.133
+  },
+  {
+   "code": "SEN",
+   "gdp": 24711.572
+  },
+  {
+   "code": "SGP",
+   "gdp": 344795.119
+  },
+  {
+   "code": "SLE",
+   "gdp": 5749.847
+  },
+  {
+   "code": "SLV",
+   "gdp": 24979.19
+  },
+  {
+   "code": "SRB",
+   "gdp": 45972.835
+  },
+  {
+   "code": "SUR",
+   "gdp": 3591.679
+  },
+  {
+   "code": "SVK",
+   "gdp": 95978.131
+  },
+  {
+   "code": "SVN",
+   "gdp": 48153.2
+  },
+  {
+   "code": "SWE",
+   "gdp": 535172.357
+  },
+  {
+   "code": "SWZ",
+   "gdp": 4462.641
+  },
+  {
+   "code": "THA",
+   "gdp": 456356.814
+  },
+  {
+   "code": "TJK",
+   "gdp": 7536.403
+  },
+  {
+   "code": "TON",
+   "gdp": 459.977
+  },
+  {
+   "code": "TTO",
+   "gdp": 23835.271
+  },
+  {
+   "code": "TUN",
+   "gdp": 42163.531
+  },
+  {
+   "code": "TUR",
+   "gdp": 863874.522
+  },
+  {
+   "code": "TZA",
+   "gdp": 53394.804
+  },
+  {
+   "code": "UGA",
+   "gdp": 30744.474
+  },
+  {
+   "code": "UKR",
+   "gdp": 112090.505
+  },
+  {
+   "code": "URY",
+   "gdp": 65006.04
+  },
+  {
+   "code": "USA",
+   "gdp": 19612102.0
+  },
+  {
+   "code": "UZB",
+   "gdp": 83614.768
+  },
+  {
+   "code": "VNM",
+   "gdp": 281353.606
+  },
+  {
+   "code": "YEM",
+   "gdp": 26842.229
+  },
+  {
+   "code": "ZAF",
+   "gdp": 381448.815
+  },
+  {
+   "code": "ZMB",
+   "gdp": 25873.601
+  },
+  {
+   "code": "ZWE",
+   "gdp": 51035.657
+  },
+  {
+   "code": "ROW",
+   "gdp": 1907318.037
+  }
+ ],
+ "industries": [
+  {
+   "key": "food",
+   "theta": 3.17
+  },
+  {
+   "key": "textiles",
+   "theta": 3.71
+  },
+  {
+   "key": "wood",
+   "theta": 7.505
+  },
+  {
+   "key": "chemicals",
+   "theta": 5.993333
+  },
+  {
+   "key": "minerals",
+   "theta": 3.79
+  },
+  {
+   "key": "metals",
+   "theta": 4.805
+  },
+  {
+   "key": "machines",
+   "theta": 3.753333
+  },
+  {
+   "key": "vehicles",
+   "theta": 7.955
+  },
+  {
+   "key": "other",
+   "theta": 3.06
+  }
+ ],
+ "value_added_share": 0.312702,
+ "customs_unions": {
+  "EU": [
+   "AUT",
+   "BEL",
+   "BGR",
+   "CYP",
+   "CZE",
+   "DEU",
+   "DNK",
+   "ESP",
+   "EST",
+   "FIN",
+   "FRA",
+   "GBR",
+   "GRC",
+   "HRV",
+   "HUN",
+   "IRL",
+   "ITA",
+   "LTU",
+   "LUX",
+   "LVA",
+   "MLT",
+   "NLD",
+   "POL",
+   "PRT",
+   "ROU",
+   "SVK",
+   "SVN",
+   "SWE"
+  ]
+ },
+ "year": 2017,
+ "checks": {
+  "economies": 157,
+  "folded_into_rest_of_world": [
+   "ERI",
+   "IRQ",
+   "MHL",
+   "SOM",
+   "SYR",
+   "TKM",
+   "VEN"
+  ],
+  "international_trade_musd": 10245167,
+  "tariff_filled_share_of_trade": 0.03,
+  "tariff_filled_importers": [
+   "BWA",
+   "NAM",
+   "SWZ",
+   "VNM",
+   "YEM"
+  ],
+  "home_sales_estimated_share": 0.0692,
+  "home_sales_all_estimated": [
+   "AFG",
+   "AGO",
+   "ALB",
+   "ARE",
+   "BDI",
+   "BEL",
+   "BEN",
+   "BFA",
+   "BGR",
+   "BHR",
+   "BHS",
+   "BIH",
+   "BLR",
+   "BLZ",
+   "BMU",
+   "BRB",
+   "BRN",
+   "BTN",
+   "BWA",
+   "CAF",
+   "CIV",
+   "COG",
+   "CRI",
+   "CUB",
+   "CYP",
+   "DOM",
+   "ETH",
+   "FIN",
+   "GAB",
+   "GHA",
+   "GMB",
+   "GTM",
+   "HKG",
+   "HND",
+   "HTI",
+   "HUN",
+   "ISR",
+   "JAM",
+   "KHM",
+   "LBN",
+   "LBR",
+   "LBY",
+   "LCA",
+   "LKA",
+   "LUX",
+   "MAC",
+   "MDG",
+   "MDV",
+   "MEX",
+   "MKD",
+   "MLI",
+   "MLT",
+   "MMR",
+   "MNE",
+   "MOZ",
+   "MWI",
+   "NAM",
+   "NER",
+   "NGA",
+   "NIC",
+   "NLD",
+   "OMN",
+   "PAN",
+   "PER",
+   "PHL",
+   "PNG",
+   "POL",
+   "PRY",
+   "PSE",
+   "ROU",
+   "ROW",
+   "RWA",
+   "SLE",
+   "SLV",
+   "SOM",
+   "SUR",
+   "SVK",
+   "SWZ",
+   "SYR",
+   "TJK",
+   "TKM",
+   "TON",
+   "TTO",
+   "UGA",
+   "VEN",
+   "VNM",
+   "YEM",
+   "ZMB"
+  ]
+ }
+}
