@@ -1,4 +1,4 @@
-"""Command line: `tariffmap fetch`, `build`, `cases`, `compare` and `run`."""
+"""Command line: `tariffmap fetch`, `build`, `cases`, `compare`, `backtest` and `run`."""
 
 import argparse
 import json
@@ -6,8 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
+from tariffmap import backtest, model, scenario
 from tariffmap import economy as store
-from tariffmap import model, scenario
 from tariffmap.build import build
 from tariffmap.sources import fetch
 
@@ -93,6 +93,24 @@ def _compare() -> None:
         )
 
 
+def _backtest() -> None:
+    """The trade war, next to how import shares really moved from 2017 to 2019."""
+    economy = store.load(SITE_DATA)
+    for buyer, shift in backtest.shifts(economy, RAW, ("USA", "CHN")).items():
+        print(f"share of {buyer} imports, in points     2017   model    real")
+        largest = np.argsort(-shift.start)
+        for k in largest[:16]:
+            line = f"{shift.start[k]:6.1f}  {shift.predicted[k]:+6.1f}  {shift.real[k]:+6.1f}"
+            print(f"{economy.codes[k]:<38}{line}")
+        others = [k for k in largest if economy.codes[k] not in ("USA", "CHN")][:30]
+        for name, change in (("model", shift.predicted), ("real", shift.real)):
+            growth = 100 * change[others] / shift.start[others]
+            print(
+                f"{name}: {(growth > 0).sum()} of the 30 largest others gain, "
+                f"by {growth.min():+.0f}% to {growth.max():+.0f}%"
+            )
+
+
 def _run(text: str) -> None:
     economy = store.load(SITE_DATA)
     base = model.baseline(economy)
@@ -112,6 +130,7 @@ def entry_point() -> None:
     commands.add_parser("build", help="turn them into site/data/economy.{json,bin}")
     commands.add_parser("cases", help="solve the cases the browser's solver is checked against")
     commands.add_parser("compare", help="the trade war, next to published studies")
+    commands.add_parser("backtest", help="the trade war, next to real trade in 2019")
     run = commands.add_parser("run", help='solve a scenario, such as "USA>CHN:all:18"')
     run.add_argument("scenario")
     args = parser.parse_args()
@@ -123,5 +142,7 @@ def entry_point() -> None:
         _cases()
     elif args.command == "compare":
         _compare()
+    elif args.command == "backtest":
+        _backtest()
     else:
         _run(args.scenario)

@@ -320,6 +320,9 @@ body { margin: 0; background: #f4f0e8; }
 .about h3 { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .about p, .about li { font-size: 14px; line-height: 1.55; }
 .about ul { padding-left: 1.2rem; }
+.about table { border-collapse: collapse; width: 100%; max-width: 420px; font-size: 14px; }
+.about th, .about td { padding: 5px 0 5px 12px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.about th:first-child, .about td:first-child { padding-left: 0; text-align: left; font-weight: 400; }
 .about a { color: var(--accent); }
 .about-actions { position: sticky; bottom: -24px; display: flex; justify-content: flex-end; gap: 8px; margin: 18px -28px -24px; padding: 14px 28px; background: var(--panel-solid); border-top: 1px solid var(--line); }
 .about-actions button { border: 1px solid var(--line); background: var(--bg); padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }

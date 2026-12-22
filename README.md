@@ -72,7 +72,8 @@ Choices made with the data:
 1. **Properties that must always hold.** No change in tariffs has no effect, every market clears, world income adds up, two identical countries match a solution worked out by hand, reordering countries changes nothing, undoing a change returns to the start, and real wages follow a published formula that the solver never uses.
 2. **Two solvers.** The Python and browser versions agree to nine decimals on eight scenarios.
 3. **A figure nobody aimed at.** Manufacturing comes out within 2 points of its real share of world GDP, 16.3% in the World Bank's data.
-4. **Published studies.** `uv run tariffmap compare` prints the table below.
+4. **Published studies.** `uv run tariffmap compare` prints the first table below.
+5. **Real trade.** `uv run tariffmap backtest` prints the figures of the second one. It needs the files from `uv run tariffmap fetch`.
 
 The first three run on every push.
 
@@ -86,8 +87,22 @@ What the trade war did to the US, in %:
 
 Both studies are matched on average tariffs only, spread evenly over all goods.
 
+The trade-war scenario next to what happened, as the change in each seller's share of manufactured imports from 2017 to 2019, in percentage points (TradeProd):
+
+| | Here | Real |
+|---|---|---|
+| China, in US imports | −10.7 | −3.8 |
+| US, in China's imports | −6.2 | −3.0 |
+| Mexico, in US imports | +1.7 | +1.6 |
+| Vietnam, in US imports | +0.4 | +0.6 |
+| Canada, in US imports | +1.1 | −0.1 |
+| Japan, in US imports | +1.2 | −0.4 |
+
+The model has all 30 of the largest other sellers to the US gaining share, by 10% to 19%. In reality 22 gained. For all goods, US Census figures also show China losing about 3.5 points, from [21.6%](https://www.census.gov/foreign-trade/statistics/highlights/top/top1712yr.html) to [18.1%](https://www.census.gov/foreign-trade/statistics/highlights/top/top1912yr.html).
+
 ## What failed, and what is missing
 
+- **Trade shifts too much.** The US and China lose two to three times more of each other's market here than they did by 2019. One likely reason is that the model shows the world after everyone has adjusted. It isn't the whole story: halving how strongly trade reacts still leaves China losing 7.1 points in the US. The model also cannot tell well which other countries gain.
 - **It may be too kind to whoever sets the tariff.** Real wages match the closest study, but the loss of US real income is smaller than in both. Part of the reason may be that tariffs are spread evenly here, while the real ones were steep on a few goods, which does more damage.
 - **The first version left out parts and materials**, and its README blamed that for the gap. Adding them made most effects two to three times larger, but did not close it.
 - **Fixed trade deficits have side effects.** A country with a large deficit gains when its prices fall, whatever the policy. The site shows this part separately as "Trade balance", because for places like Hong Kong it is large. With huge tariffs it takes over the result, so read those as extremes, not estimates.

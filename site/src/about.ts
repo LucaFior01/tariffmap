@@ -46,6 +46,20 @@ export function aboutHtml(lang: Language, economy: Economy, meta: EconomyMeta, n
 <li>Un dazio su pochi prodotti è spalmato su tutta l'industria. I dazi di partenza sono medie semplici, non pesate per il commercio.</li>
 <li><strong>Confronto con studi pubblicati, per gli Stati Uniti.</strong> Per i dazi fino al 2019, ${link(LINKS.caliendo, "Caliendo e Parro")}, con un modello simile, trovano salari reali a −0,16% e reddito reale a −0,14%. Qui i salari reali scendono dello 0,17%, ma il reddito solo dello 0,04%. Per i dazi del 2018, ${link(LINKS.fajgelbaum, "Fajgelbaum e altri")} trovano una perdita di reddito dello 0,04%, che non distinguono con certezza da zero. Qui è zero. Quindi il modello coglie il danno ai salari, ma può essere troppo ottimista sul reddito di chi mette i dazi.</li>
 </ul>
+<h3>Confronto con la realtà</h3>
+<p>Ecco lo scenario della guerra dei dazi accanto al commercio reale di manufatti: quanto cambia la quota di ogni venditore nelle importazioni tra il 2017 e il 2019, in punti percentuali.</p>
+<table>
+<thead><tr><td></td><th scope="col">Qui</th><th scope="col">Reale</th></tr></thead>
+<tbody>
+<tr><th scope="row">Cina, import USA</th><td>−10,7</td><td>−3,8</td></tr>
+<tr><th scope="row">Stati Uniti, import della Cina</th><td>−6,2</td><td>−3,0</td></tr>
+<tr><th scope="row">Messico, import USA</th><td>+1,7</td><td>+1,6</td></tr>
+<tr><th scope="row">Vietnam, import USA</th><td>+0,4</td><td>+0,6</td></tr>
+<tr><th scope="row">Canada, import USA</th><td>+1,1</td><td>−0,1</td></tr>
+<tr><th scope="row">Giappone, import USA</th><td>+1,2</td><td>−0,4</td></tr>
+</tbody>
+</table>
+<p>La direzione principale è giusta, ma gli spostamenti tra Cina e Stati Uniti sono da due a tre volte troppo grandi. Una ragione probabile è che il modello mostra il mondo dopo che tutti si sono adattati, e due anni sono pochi. Inoltre individua male chi ci guadagna: secondo il modello tutti i 30 maggiori altri venditori agli Stati Uniti guadagnano quota, ma 8 non l'hanno fatto. In quegli anni sono cambiate anche altre cose, e questo confronto riguarda il commercio, non il reddito.</p>
 <h3>I dati</h3>
 <ul>
 <li>Commercio, vendite interne e dazi: ${link(LINKS.tradeprod, "CEPII TradeProd")}, edizione di giugno 2026, licenza Etalab 2.0. PIL: Banca mondiale.</li>
@@ -78,6 +92,20 @@ export function aboutHtml(lang: Language, economy: Economy, meta: EconomyMeta, n
 <li>A tariff on a few products is spread over the whole industry. The starting tariffs are simple averages, not weighted by trade.</li>
 <li><strong>Next to published studies, for the US.</strong> For the tariffs up to 2019, ${link(LINKS.caliendo, "Caliendo and Parro")}, with a similar model, find real wages down 0.16% and real income down 0.14%. Here real wages fall 0.17%, but income only 0.04%. For the 2018 tariffs, ${link(LINKS.fajgelbaum, "Fajgelbaum and others")} find an income loss of 0.04%, which they cannot tell apart from zero with confidence. Here it is zero. So the model captures the harm to wages, but may be too kind to the income of whoever sets the tariff.</li>
 </ul>
+<h3>Next to what happened</h3>
+<p>Here is the trade-war scenario next to real trade in manufactured goods, as the change in each seller's share of imports from 2017 to 2019, in percentage points.</p>
+<table>
+<thead><tr><td></td><th scope="col">Here</th><th scope="col">Real</th></tr></thead>
+<tbody>
+<tr><th scope="row">China, in US imports</th><td>−10.7</td><td>−3.8</td></tr>
+<tr><th scope="row">US, in China's imports</th><td>−6.2</td><td>−3.0</td></tr>
+<tr><th scope="row">Mexico, in US imports</th><td>+1.7</td><td>+1.6</td></tr>
+<tr><th scope="row">Vietnam, in US imports</th><td>+0.4</td><td>+0.6</td></tr>
+<tr><th scope="row">Canada, in US imports</th><td>+1.1</td><td>−0.1</td></tr>
+<tr><th scope="row">Japan, in US imports</th><td>+1.2</td><td>−0.4</td></tr>
+</tbody>
+</table>
+<p>The main direction is right, but the shifts between China and the US are two to three times too big. One likely reason is that the model shows the world after everyone has adjusted, and two years is short. It is also poor at picking who gains: it has all 30 of the largest other sellers to the US gaining share, and 8 did not. Other things changed in those years too, and this checks trade, not income.</p>
 <h3>The data</h3>
 <ul>
 <li>Trade, sales at home and tariffs: ${link(LINKS.tradeprod, "CEPII TradeProd")}, June 2026 edition, Etalab 2.0 licence. GDP: World Bank.</li>
