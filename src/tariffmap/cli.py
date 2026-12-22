@@ -26,23 +26,29 @@ SHARED_CASES = (
     "ITA>TUN:textiles:200",
     "USA>WLD:metals:25",
 )
+SHORT_RUN_CASES = ("war2019", "WLD>WLD:all:10", "zero;USA>WLD:all:60")
 
 
 def _build() -> None:
     economy, extra = build(RAW)
-    store.save(economy, SITE_DATA, model.baseline(economy).slope, extra)
+    slope, slope_short = (model.baseline(world).slope for world in (economy, economy.short_run()))
+    store.save(economy, SITE_DATA, slope, slope_short, extra)
     print(json.dumps(extra, indent=1))
 
 
 def _cases() -> None:
     economy = store.load(SITE_DATA)
-    base = model.baseline(economy)
     vehicles = economy.industries.index("vehicles")
+    long_run, short_run = model.baseline(economy), model.baseline(economy.short_run())
     cases = []
-    for text in SHARED_CASES:
+    for base, run, text in (
+        *((long_run, "long", text) for text in SHARED_CASES),
+        *((short_run, "short", text) for text in SHORT_RUN_CASES),
+    ):
         result = model.solve(base, scenario.apply(economy, scenario.parse(text)))
         cases.append(
             {
+                "run": run,
                 "scenario": text,
                 "real_income": [float(f"{x:.12e}") for x in result.real_income],
                 "from_revenue": [float(f"{x:.12e}") for x in result.from_revenue],
@@ -97,13 +103,18 @@ def _backtest() -> None:
     """The trade war, next to how import shares really moved from 2017 to 2019."""
     economy = store.load(SITE_DATA)
     for buyer, shift in backtest.shifts(economy, RAW, ("USA", "CHN")).items():
-        print(f"share of {buyer} imports, in points     2017   model    real")
+        print(f"share of {buyer} imports, in points     2017    long   short    real")
         largest = np.argsort(-shift.start)
         for k in largest[:16]:
-            line = f"{shift.start[k]:6.1f}  {shift.predicted[k]:+6.1f}  {shift.real[k]:+6.1f}"
-            print(f"{economy.codes[k]:<38}{line}")
+            changes = (shift.long_run[k], shift.short_run[k], shift.real[k])
+            line = "".join(f"{change:+8.1f}" for change in changes)
+            print(f"{economy.codes[k]:<38}{shift.start[k]:6.1f}{line}")
         others = [k for k in largest if economy.codes[k] not in ("USA", "CHN")][:30]
-        for name, change in (("model", shift.predicted), ("real", shift.real)):
+        for name, change in (
+            ("long run", shift.long_run),
+            ("short run", shift.short_run),
+            ("real", shift.real),
+        ):
             growth = 100 * change[others] / shift.start[others]
             print(
                 f"{name}: {(growth > 0).sum()} of the 30 largest others gain, "
@@ -111,8 +122,10 @@ def _backtest() -> None:
             )
 
 
-def _run(text: str) -> None:
+def _run(text: str, short: bool) -> None:
     economy = store.load(SITE_DATA)
+    if short:
+        economy = economy.short_run()
     base = model.baseline(economy)
     result = model.solve(base, scenario.apply(economy, scenario.parse(text)))
     print(f"solved in {result.rounds} rounds, largest gap {result.gap:.1e}")
@@ -133,6 +146,7 @@ def entry_point() -> None:
     commands.add_parser("backtest", help="the trade war, next to real trade in 2019")
     run = commands.add_parser("run", help='solve a scenario, such as "USA>CHN:all:18"')
     run.add_argument("scenario")
+    run.add_argument("--short", action="store_true", help="about a year after the change")
     args = parser.parse_args()
     if args.command == "fetch":
         fetch(RAW)
@@ -145,4 +159,4 @@ def entry_point() -> None:
     elif args.command == "backtest":
         _backtest()
     else:
-        _run(args.scenario)
+        _run(args.scenario, args.short)

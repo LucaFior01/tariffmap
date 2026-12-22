@@ -1,6 +1,7 @@
 // Tariff scenarios: a list of rules, each adding points to some tariffs.
 // The same text form as the Python side (src/tariffmap/scenario.py), used in links:
-// "USA>CHN:all:18;CHN>USA:food:13" and "zero" to start from no tariffs.
+// "USA>CHN:all:18;CHN>USA:food:13" "zero" to start from no tariffs, and
+// "war2019" for what the US and China had added on each other's goods in 2019.
 
 import type { Economy } from "./economy";
 
@@ -21,6 +22,7 @@ export interface Rule {
 export interface Scenario {
   rules: Rule[];
   fromZero: boolean; // start from no tariffs at all instead of those of 2017
+  tradeWar: boolean; // add the US and Chinese tariffs of 2019, industry by industry
 }
 
 /** What a rule may name. */
@@ -38,7 +40,7 @@ export function vocabulary(economy: Pick<Economy, "codes" | "industries" | "cust
 
 export function formatScenario(scenario: Scenario): string {
   const rules = scenario.rules.map((r) => `${r.importer}>${r.exporter}:${r.industry}:${r.points}`);
-  return (scenario.fromZero ? ["zero", ...rules] : rules).join(";");
+  return [...(scenario.fromZero ? ["zero"] : []), ...(scenario.tradeWar ? ["war2019"] : []), ...rules].join(";");
 }
 
 /**
@@ -47,10 +49,14 @@ export function formatScenario(scenario: Scenario): string {
  * Anything that is not understood is left out, so an edited link still opens.
  */
 export function parseScenario(text: string, words: Vocabulary): Scenario {
-  const scenario: Scenario = { rules: [], fromZero: false };
+  const scenario: Scenario = { rules: [], fromZero: false, tradeWar: false };
   for (const part of text.split(";")) {
     if (part === "zero") {
       scenario.fromZero = true;
+      continue;
+    }
+    if (part === "war2019") {
+      scenario.tradeWar = true;
       continue;
     }
     const match = /^([\w,]+)>([\w,]+):([\w,]+):(-?\d+(?:\.\d+)?)$/.exec(part);
@@ -85,6 +91,12 @@ export function applyScenario(economy: Economy, scenario: Scenario): Float64Arra
   const tariff = scenario.fromZero ? new Float64Array(economy.tariff.length) : economy.tariff.slice();
   const unions = Object.keys(economy.customsUnions).map((name) => members(economy, name));
   const free = (i: number, j: number): boolean => i === j || unions.some((inside) => inside[i] && inside[j]);
+  if (scenario.tradeWar) {
+    for (const [pair, points] of Object.entries(economy.tradeWar)) {
+      const [j = -1, i = -1] = pair.split(">").map((code) => economy.codes.indexOf(code));
+      points.forEach((added, s) => (tariff[(s * n + i) * n + j]! += added / 100));
+    }
+  }
   for (const rule of scenario.rules) {
     const importers = members(economy, rule.importer);
     const exporters = members(economy, rule.exporter);

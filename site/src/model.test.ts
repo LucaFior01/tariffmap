@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { readEconomy, type EconomyMeta } from "./economy";
+import { economyIn, readEconomy, type EconomyMeta, type Run } from "./economy";
 import { TOLERANCE, baseline, invert, solve } from "./model";
 import { applyScenario, parseScenario, vocabulary } from "./scenario";
 
@@ -13,8 +13,10 @@ const economy = readEconomy(
   new Uint8Array(bytes).buffer,
 );
 const base = baseline(economy);
+const bases: Record<Run, typeof base> = { long: base, short: baseline(economyIn("short", economy)) };
 const words = vocabulary(economy);
 const cases = JSON.parse(file("cases.json").toString()) as {
+  run: Run;
   scenario: string;
   real_income: number[];
   from_revenue: number[];
@@ -25,8 +27,8 @@ const largest = (a: ArrayLike<number>, b: ArrayLike<number>) =>
   Math.max(...Array.from(a, (x, k) => Math.abs(x - (b[k] ?? Number.NaN))));
 
 describe("the browser's solver", () => {
-  it.each(cases)("agrees with Python on '$scenario'", (known) => {
-    const result = solve(base, applyScenario(economy, parseScenario(known.scenario, words)));
+  it.each(cases)("agrees with Python on '$scenario' in the $run run", (known) => {
+    const result = solve(bases[known.run], applyScenario(economy, parseScenario(known.scenario, words)));
     expect(largest(result.realIncome, known.real_income)).toBeLessThan(1e-9);
     expect(largest(result.fromRevenue, known.from_revenue)).toBeLessThan(1e-9);
     const vehicles = economy.industries.indexOf("vehicles");
@@ -46,8 +48,8 @@ describe("the browser's solver", () => {
     expect(tradeChange[china * n + us]).toBeLessThan(-100_000);
   });
 
-  it("still finds an answer for huge tariffs", () => {
-    const result = solve(base, applyScenario(economy, parseScenario("WLD>WLD:all:300", words)));
+  it.each(["long", "short"] as const)("still finds an answer for huge tariffs in the %s run", (run) => {
+    const result = solve(bases[run], applyScenario(economy, parseScenario("WLD>WLD:all:300", words)));
     expect(result.gap).toBeLessThan(TOLERANCE);
   }, 30_000);
 

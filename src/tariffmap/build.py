@@ -14,6 +14,7 @@ from numpy.typing import NDArray
 
 from tariffmap.economy import Array, Economy
 from tariffmap.industries import INDUSTRIES
+from tariffmap.short_run import trade_war_2019
 from tariffmap.sources import GDP_FILE, ICIO_FILE, TRADEPROD_FILE
 
 Mask = NDArray[np.bool_]
@@ -203,6 +204,7 @@ def build(raw: Path) -> tuple[Economy, dict[str, Any]]:
         tariff=tariff,
         inputs=inputs,
         customs_unions={"EU": tuple(c for c in EU_2017 if c in position)},
+        trade_war=trade_war_2019(raw / ICIO_FILE),
     )
     checks = _checks(rows, economy, filled, folded)
     checks["inputs_borrowed"] = [code for code in borrowed if code != REST]

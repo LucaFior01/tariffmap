@@ -12,7 +12,10 @@ from tariffmap.economy import Array, Economy
 from tariffmap.sources import TRADEPROD_FILE
 
 YEAR = 2019
-TRADE_WAR = "USA>CHN:all:18;CHN>USA:all:13.1"  # the site's scenario, at September 2019 rates
+# The site's trade-war story: evenly spread September 2019 rates in the long run, and
+# the rates in force during 2019, by industry, in the short run.
+LONG_RUN = "USA>CHN:all:18;CHN>USA:all:13.1"
+SHORT_RUN = "war2019"
 
 
 @dataclass(frozen=True)
@@ -20,7 +23,8 @@ class Shift:
     """The sellers' shares of one country's manufactured imports, in %, by country."""
 
     start: Array  # in 2017
-    predicted: Array  # change in the model, in points
+    long_run: Array  # change in the model, in points
+    short_run: Array
     real: Array  # change in the data by 2019, in points
 
 
@@ -44,15 +48,18 @@ def to_flows(rows: pd.DataFrame, economy: Economy) -> Array:
 
 def shifts(economy: Economy, raw: Path, buyers: tuple[str, ...]) -> dict[str, Shift]:
     real = to_flows(read_tradeprod(raw / TRADEPROD_FILE, YEAR), economy)
-    tariff = scenario.apply(economy, scenario.parse(TRADE_WAR))
-    predicted = model.solve(model.baseline(economy), tariff).flows
+    long_run, short_run = (
+        model.solve(model.baseline(world), scenario.apply(world, scenario.parse(text))).flows
+        for world, text in ((economy, LONG_RUN), (economy.short_run(), SHORT_RUN))
+    )
     result = {}
     for code in buyers:
         buyer = economy.index(code)
         start = import_shares(economy.trade, buyer)
         result[code] = Shift(
             start=start,
-            predicted=import_shares(predicted, buyer) - start,
+            long_run=import_shares(long_run, buyer) - start,
+            short_run=import_shares(short_run, buyer) - start,
             real=import_shares(real, buyer) - start,
         )
     return result

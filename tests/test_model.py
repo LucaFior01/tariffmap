@@ -163,3 +163,14 @@ def test_a_tariff_on_metals_hurts_the_industries_that_use_them(world):
     assert change["metals"] > 0
     assert change["machines"] < 0
     assert change["vehicles"] < 0
+
+
+def test_trade_moves_less_in_the_short_run(world):
+    s, us, china = slice(None), world.index("USA"), world.index("CHN")
+    text = "USA>CHN:all:18"
+    base, late = solve(world, text)
+    _, soon = solve(world.short_run(), text)
+    before = world.trade[s, china, us].sum() / base.unit
+    long_drop = 1 - late.flows[s, china, us].sum() / before
+    short_drop = 1 - soon.flows[s, china, us].sum() / before
+    assert 0.2 * long_drop < short_drop < 0.6 * long_drop

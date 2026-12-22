@@ -10,7 +10,7 @@ import countriesUrl from "../data/country.topo.json?url";
 import { aboutHtml } from "./about";
 import { cardHtml } from "./card";
 import { colourDomain, colourScale, type Theme } from "./colour";
-import { readEconomy, type Economy, type EconomyMeta } from "./economy";
+import { readEconomy, type Economy, type EconomyMeta, type Run } from "./economy";
 import { Editor, sortedByName } from "./editor";
 import { formatPercent, t, type StringKey } from "./i18n";
 import { drawLegend } from "./legend";
@@ -18,7 +18,7 @@ import { WORLD_VIEW, WorldMap, type Palette } from "./map";
 import type { Outcome } from "./model";
 import { formatScenario, parseScenario, vocabulary, type Scenario } from "./scenario";
 import { decodeState, encodeState, type AppState, type Language } from "./state";
-import { STORIES } from "./stories";
+import { STORIES, scenarioOf, storyOf } from "./stories";
 import { THEME_CHOICES, resolveTheme, storeChoice, storedChoice, watchSystemTheme } from "./theme";
 import type { Reply, Request } from "./worker";
 
@@ -75,6 +75,7 @@ function run(economy: Economy, meta: EconomyMeta, shapes: Feature<Geometry, Coun
   const properties = new Map(shapes.map((shape) => [shape.properties.code, shape.properties]));
   const defaults: AppState = {
     scenario: parseScenario(STORIES[0]?.scenario ?? "", words),
+    run: "long",
     lang: browserLanguage,
     country: null,
   };
@@ -98,17 +99,17 @@ function run(economy: Economy, meta: EconomyMeta, shapes: Feature<Geometry, Coun
   const send = (request: Request): void => worker.postMessage(request);
   let asked = 0;
   let busy = false;
-  let waiting: Scenario | null = null;
-  const ask = (scenario: Scenario): void => {
+  let waiting: { scenario: Scenario; run: Run } | null = null;
+  const ask = (question: { scenario: Scenario; run: Run }): void => {
     // While one scenario is being solved only the newest of the next ones is kept.
     if (busy) {
-      waiting = scenario;
+      waiting = question;
       return;
     }
     busy = true;
     asked += 1;
     app.dataset["busy"] = "";
-    send({ id: asked, scenario });
+    send({ id: asked, ...question });
   };
   worker.onmessage = ({ data }: MessageEvent<Reply>): void => {
     busy = false;
@@ -214,15 +215,25 @@ function run(economy: Economy, meta: EconomyMeta, shapes: Feature<Geometry, Coun
 
   function scenarioChanged(): void {
     const text = formatScenario(state.scenario);
-    const story = STORIES.find(({ scenario }) => scenario === text);
+    const story = storyOf(text, state.run);
     for (const button of document.querySelectorAll<HTMLElement>("[data-story]")) {
       button.setAttribute("aria-pressed", String(button.dataset["story"] === story?.id));
     }
     const note = byId("story-note");
     note.hidden = story === undefined;
-    note.textContent = story === undefined ? "" : t(state.lang, `note_${story.id}`);
+    note.textContent = story === undefined ? "" : t(state.lang, story.id === "tradewar" && state.run === "short" ? "note_tradewar_short" : `note_${story.id}`);
+    for (const button of document.querySelectorAll<HTMLElement>("[data-run]")) {
+      button.setAttribute("aria-pressed", String(button.dataset["run"] === state.run));
+    }
+    byId("run-note").textContent = t(state.lang, `note_run_${state.run}`);
     saveLink();
-    ask(state.scenario);
+    ask({ scenario: state.scenario, run: state.run });
+  }
+
+  function setScenario(text: string): void {
+    state = { ...state, scenario: parseScenario(text, words) };
+    editor.show(state.scenario, state.lang);
+    scenarioChanged();
   }
 
   function showLanguage(): void {
@@ -271,12 +282,16 @@ function run(economy: Economy, meta: EconomyMeta, shapes: Feature<Geometry, Coun
   app.addEventListener("click", (event) => {
     const button = (event.target as HTMLElement).closest("button");
     if (button === null) return;
-    const { story, lang, themeChoice: chosen, country } = button.dataset;
+    const { story, run, lang, themeChoice: chosen, country } = button.dataset;
     if (story !== undefined) {
-      const scenario = STORIES.find(({ id }) => id === story)?.scenario ?? "";
-      state = { ...state, scenario: parseScenario(scenario, words) };
-      editor.show(state.scenario, state.lang);
-      scenarioChanged();
+      const chosenStory = STORIES.find(({ id }) => id === story);
+      if (chosenStory !== undefined) setScenario(scenarioOf(chosenStory, state.run));
+    } else if (run === "long" || run === "short") {
+      // A story stays the same story, but may use other tariffs.
+      const told = storyOf(formatScenario(state.scenario), state.run);
+      state = { ...state, run };
+      if (told !== undefined) setScenario(scenarioOf(told, run));
+      else scenarioChanged();
     } else if (lang === "en" || lang === "it") {
       state = { ...state, lang };
       showLanguage();
