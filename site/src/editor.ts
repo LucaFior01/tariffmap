@@ -1,7 +1,7 @@
 // The list of tariffs the visitor edits. Each row is one rule of the scenario.
 
 import type { Economy } from "./economy";
-import { industryName, t } from "./i18n";
+import { formatNumber, industryName, t } from "./i18n";
 import { ALL, MAX_POINTS, MAX_RULES, MIN_POINTS, WORLD, type Rule, type Scenario } from "./scenario";
 import type { Language } from "./state";
 
@@ -19,7 +19,7 @@ export function hitBack(rule: Rule): Rule {
 }
 
 export class Editor {
-  private scenario: Scenario = { rules: [], fromZero: false };
+  private scenario: Scenario = { rules: [], fromZero: false, tradeWar: false };
   private lang: Language = "en";
 
   constructor(
@@ -49,12 +49,14 @@ export class Editor {
     const { lang, scenario } = this;
     const list = document.createElement("div");
     list.className = "rules";
+    if (scenario.tradeWar) list.append(this.tradeWarRow());
     scenario.rules.forEach((rule, index) => list.append(this.row(rule, index)));
-    if (scenario.rules.length === 0 && !scenario.fromZero) {
-      const empty = document.createElement("p");
-      empty.className = "rules-empty";
-      empty.textContent = t(lang, "no_rules");
-      list.append(empty);
+    const empty = scenario.rules.length === 0 && !scenario.fromZero && !scenario.tradeWar;
+    if (empty) {
+      const hint = document.createElement("p");
+      hint.className = "rules-empty";
+      hint.textContent = t(lang, "no_rules");
+      list.append(hint);
     }
 
     const zero = document.createElement("label");
@@ -76,8 +78,8 @@ export class Editor {
         const last = this.scenario.rules.at(-1);
         if (last !== undefined) append(hitBack(last));
       }),
-      this.button(t(lang, "clear"), scenario.rules.length === 0 && !scenario.fromZero, () =>
-        this.change({ rules: [], fromZero: false }),
+      this.button(t(lang, "clear"), empty, () =>
+        this.change({ rules: [], fromZero: false, tradeWar: false }),
       ),
     );
     this.element.replaceChildren(list, actions, zero);
@@ -91,6 +93,42 @@ export class Editor {
     button.disabled = disabled;
     button.addEventListener("click", action);
     return button;
+  }
+
+  /** The tariffs of 2019 differ by industry, so they are one block rather than eighteen rows. */
+  private tradeWarRow(): HTMLElement {
+    const { economy } = this.context;
+    const row = document.createElement("div");
+    row.className = "rule rule-war";
+    const title = document.createElement("p");
+    title.textContent = t(this.lang, "war_title");
+    const table = document.createElement("table");
+    const head = table.createTHead().insertRow();
+    const pairs = Object.values(economy.tradeWar);
+    for (const text of ["", ...Object.keys(economy.tradeWar).map((pair) => t(this.lang, pair.startsWith("USA") ? "war_us" : "war_china"))]) {
+      const cell = document.createElement("th");
+      cell.scope = "col";
+      cell.textContent = text;
+      head.append(cell);
+    }
+    const body = table.createTBody();
+    economy.industries.forEach((key, s) => {
+      const line = body.insertRow();
+      line.insertCell().textContent = industryName(this.lang, key);
+      for (const points of pairs) line.insertCell().textContent = formatNumber(this.lang, points[s] ?? 0);
+    });
+    row.append(title, this.removeButton(() => this.change({ ...this.scenario, tradeWar: false })), table);
+    return row;
+  }
+
+  private removeButton(action: () => void): HTMLButtonElement {
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "rule-remove";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", t(this.lang, "remove_rule"));
+    remove.addEventListener("click", action);
+    return remove;
   }
 
   private row(rule: Rule, index: number): HTMLElement {
@@ -121,12 +159,7 @@ export class Editor {
       this.replace(index, { points: Number(slider.value) });
     });
 
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "rule-remove";
-    remove.textContent = "×";
-    remove.setAttribute("aria-label", t(lang, "remove_rule"));
-    remove.addEventListener("click", () =>
+    const remove = this.removeButton(() =>
       this.change({ ...this.scenario, rules: this.scenario.rules.filter((_, k) => k !== index) }),
     );
 

@@ -42,3 +42,15 @@ def test_nobody_taxes_home_goods_or_partners_in_a_customs_union(world):
 
 def test_zero_removes_every_tariff(world):
     assert apply(world, "zero").max() == 0
+
+
+def test_the_2019_tariffs_hit_only_the_us_and_china_and_differ_by_industry(world):
+    change = apply(world, "war2019") - world.tariff
+    us, china = world.index("USA"), world.index("CHN")
+    clothes, food = world.industries.index("textiles"), world.industries.index("food")
+    # Clothes were still spared in the middle of 2019, food was not.
+    assert change[food, china, us] > 3 * change[clothes, china, us] > 0
+    # China had suspended its extra tariff on American cars.
+    assert change[world.industries.index("vehicles"), us, china] < 0.01
+    change[:, china, us] = change[:, us, china] = 0
+    assert np.abs(change).max() == 0

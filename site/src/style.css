@@ -129,6 +129,14 @@ body { margin: 0; background: #f4f0e8; }
 .chip[aria-pressed="true"], .chip[aria-pressed="true"]:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .chip:disabled { opacity: 0.4; cursor: default; }
 .story-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+.run { margin: 12px 0; }
+.run .story-note { margin: 6px 0 0; }
+.rule.rule-war { display: block; padding-right: 10px; }
+.rule-war p { margin: 0 28px 6px 0; font-size: 12.5px; font-weight: 600; }
+.rule-war table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.rule-war th { font-weight: 500; color: var(--muted); }
+.rule-war th, .rule-war td { padding: 2px 0 2px 8px; text-align: right; }
+.rule-war td:first-child { padding-left: 0; text-align: left; }
 .rules { display: grid; gap: 8px; }
 .rules-empty { margin: 0; font-size: 13px; color: var(--muted); }
 .rule {

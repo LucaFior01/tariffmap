@@ -78,5 +78,14 @@
   "story_metals": "US tariff on metals",
   "note_metals": "The US adds 25 points on metals from everyone. Metals go into cars and machines, so choose the United States and look at its other industries.",
   "output_shift": "Output, biggest shifts",
-  "warn_inputs": "What its industries buy from each other is not in the data, so an average of the rest of the world is used."
+  "warn_inputs": "What its industries buy from each other is not in the data, so an average of the rest of the world is used.",
+  "run": "How long after the change",
+  "run_long": "Long run",
+  "run_short": "Short run",
+  "note_run_long": "Once everyone has adjusted, which takes about ten years.",
+  "note_run_short": "About a year in. Buyers have hardly switched supplier, so trade moves about a third as much. Trust it for trade more than for income.",
+  "note_tradewar_short": "What the US and China had added on each other's goods in 2019, industry by industry. Clothes were still mostly spared, and China had suspended its extra tariff on American cars.",
+  "war_title": "US and Chinese tariffs of 2019, points added",
+  "war_us": "US on China",
+  "war_china": "China on US"
 }

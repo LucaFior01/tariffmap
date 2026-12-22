@@ -628,39 +628,48 @@
  "industries": [
   {
    "key": "food",
-   "theta": 3.17
+   "theta": 3.17,
+   "theta_short": 0.494905660377
   },
   {
    "key": "textiles",
-   "theta": 3.71
+   "theta": 3.71,
+   "theta_short": 0.688490566038
   },
   {
    "key": "wood",
-   "theta": 7.505
+   "theta": 7.505,
+   "theta_short": 2.048962264151
   },
   {
    "key": "chemicals",
-   "theta": 5.993333
+   "theta": 5.993333,
+   "theta_short": 1.50704390566
   },
   {
    "key": "minerals",
-   "theta": 3.79
+   "theta": 3.79,
+   "theta_short": 0.717169811321
   },
   {
    "key": "metals",
-   "theta": 4.805
+   "theta": 4.805,
+   "theta_short": 1.081037735849
   },
   {
    "key": "machines",
-   "theta": 3.753333
+   "theta": 3.753333,
+   "theta_short": 0.704025037736
   },
   {
    "key": "vehicles",
-   "theta": 7.955
+   "theta": 7.955,
+   "theta_short": 2.210283018868
   },
   {
    "key": "other",
-   "theta": 3.06
+   "theta": 3.06,
+   "theta_short": 0.455471698113
   }
  ],
  "customs_unions": {
@@ -693,6 +702,30 @@
    "SVK",
    "SVN",
    "SWE"
+  ]
+ },
+ "trade_war": {
+  "USA>CHN": [
+   23.2,
+   4.6,
+   15.8,
+   16.8,
+   15.8,
+   18.3,
+   16.1,
+   21.1,
+   12.5
+  ],
+  "CHN>USA": [
+   20.7,
+   15.0,
+   17.2,
+   13.0,
+   11.6,
+   20.7,
+   11.7,
+   0.1,
+   12.5
   ]
  },
  "year": 2017,

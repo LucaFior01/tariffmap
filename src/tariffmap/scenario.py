@@ -4,7 +4,8 @@ Written as text, a scenario is a list of rules joined by ";", as in the site's
 links: `USA>CHN:all:18;CHN>USA:food,metals:13` reads "the US adds 18 points on
 all goods from China, and China adds 13 points on food and metals from the US".
 `WLD` is everyone; a customs union's name (`EU`) is its members. `zero` removes
-every tariff first.
+every tariff first. `war2019` adds the points the US and China had on each other's
+goods in 2019, industry by industry.
 """
 
 from dataclasses import dataclass
@@ -16,6 +17,7 @@ from tariffmap.economy import Array, Economy
 WORLD = "WLD"
 ALL = "all"
 ZERO = "zero"
+WAR = "war2019"
 
 
 @dataclass(frozen=True)
@@ -30,14 +32,18 @@ class Rule:
 class Scenario:
     rules: tuple[Rule, ...] = ()
     from_zero: bool = False  # start from no tariffs at all instead of those of 2017
+    trade_war: bool = False  # add the US and Chinese tariffs of 2019, by industry
 
 
 def parse(text: str) -> Scenario:
     rules: list[Rule] = []
-    from_zero = False
+    from_zero = trade_war = False
     for part in filter(None, text.split(";")):
         if part == ZERO:
             from_zero = True
+            continue
+        if part == WAR:
+            trade_war = True
             continue
         sides, goods, points = part.split(":")
         importers, exporters = sides.split(">")
@@ -49,7 +55,7 @@ def parse(text: str) -> Scenario:
                 float(points),
             )
         )
-    return Scenario(tuple(rules), from_zero)
+    return Scenario(tuple(rules), from_zero, trade_war)
 
 
 def members(economy: Economy, names: tuple[str, ...]) -> Array:
@@ -76,6 +82,10 @@ def apply(economy: Economy, scenario: Scenario) -> Array:
     for name in economy.customs_unions:
         inside = members(economy, (name,))
         free = np.maximum(free, np.outer(inside, inside))
+    if scenario.trade_war:
+        for pair, points in economy.trade_war.items():
+            importer, exporter = pair.split(">")
+            tariff[:, economy.index(exporter), economy.index(importer)] += points / 100.0
     for rule in scenario.rules:
         pairs = np.outer(members(economy, rule.exporters), members(economy, rule.importers))
         for s, key in enumerate(economy.industries):
