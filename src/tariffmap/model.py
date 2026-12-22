@@ -1,48 +1,69 @@
 """The trade model, solved in changes from 2017 ("exact hat algebra").
 
-An Eaton-Kortum world with nine traded industries and one sector that is not
-traded. Every country buys each good from whoever is cheapest once trade costs
-and tariffs are added. Workers move between industries but not between
-countries, tariff revenue goes back to households, and each country's trade
-deficit keeps its size. World income from work is the unit of account, so it
-stays the same in every scenario.
+A Caliendo-Parro world: Eaton-Kortum trade in nine industries, plus one sector
+that is not traded, all buying parts, materials and services from each other.
+Every country buys each good from whoever is cheapest once trade costs and
+tariffs are added. A tariff on steel therefore also makes cars dearer to build,
+at home and wherever those cars go next. Workers move between industries but
+not between countries, tariff revenue goes back to households, and each
+country's trade deficit keeps its size. World income from work is the unit of
+account, so it stays the same in every scenario.
 
-Only the wages are unknown: given wages, everything else follows. They are
-found with Newton's method: see how far each country's sales are from its wage
-bill, and use the exact slope of that gap to correct all wages at once.
+The wages are the unknowns. Given wages, prices follow (each cost depends on
+the prices of what goes into it), then sales (each purchase sets off purchases
+further back). What is left is how far each country's sales are from paying its
+wage bill, and Broyden's method corrects the wages until nothing is left: like
+Newton's, but the slope is measured once, in 2017, and updated along the way.
 
-Names: i exporter, j importer, s industry. A "hat" is new value / old value.
+Names: i exporter, j importer, s industry, k what is bought. The sector that is
+not traded comes after the nine industries. A "hat" is new value / old value.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
 import numpy as np
+from numpy.typing import NDArray
 
 from tariffmap.economy import Array, Economy
 
 TOLERANCE = 1e-11  # largest gap allowed, as a share of world income
-MAX_ROUNDS = 60
+INNER_TOLERANCE = 1e-14
+MAX_ROUNDS = 100
+MEASURE_AGAIN = 25  # after this many rounds without an answer, measure the slope afresh
+MAX_INNER_ROUNDS = 2000
 MAX_STEP = 0.3  # no wage moves by more than about 30% in one round
+NUDGE = 1e-5  # the change in each log wage used to measure the slope
+
+
+class NoEquilibrium(RuntimeError):
+    pass
 
 
 @dataclass(frozen=True)
 class Baseline:
-    """The 2017 shares the model starts from. All money is a share of world income from work."""
+    """The world of 2017. All money is a share of world income from work."""
 
     spending: Array  # [s, i, j]: share of j's spending on industry s that goes to i, duty included
-    weights: Array  # [s, j]: share of j's spending that goes to industry s
-    local_weight: Array  # [j]: share that goes to the sector that is not traded
+    inputs: Array  # [j, s, k]: share of the sales of j's industry s spent on k
+    weights: Array  # [j, k]: share of households' spending that goes to k
+    sales: Array  # [j, s]
     labour: Array  # [j]: income from work
     revenue: Array  # [j]: tariff revenue
     deficit: Array  # [j]: imports minus exports
     tariff: Array  # [s, i, j]
     theta: Array  # [s]
     unit: float  # million US dollars that make 1 here
+    slope: Array = field(repr=False)  # [i, j]: how the gap of i moves with the log wage of j
 
     @property
     def income(self) -> Array:
         """What households spend: wages, tariff revenue and the trade deficit."""
         return self.labour + self.revenue + self.deficit
+
+    @property
+    def value_added(self) -> Array:
+        """[j, s]: share of sales that pays for work."""
+        return np.asarray(1.0 - self.inputs.sum(axis=2))
 
 
 @dataclass(frozen=True)
@@ -55,82 +76,167 @@ class Outcome:
     from_deficit: Array  # [j]: the part due to what the trade deficit can buy
     wage: Array  # [j]: hat, relative to the world's average wage
     price: Array  # [j]: hat of the price of what households buy
-    income: Array  # [j]: new spending
+    income: Array  # [j]: new household spending
     revenue: Array  # [j]: new tariff revenue
+    sales: Array  # [j, s]: new sales
+    output: Array  # [j, s]: hat of the amount produced
     flows: Array  # [s, i, j]: new trade before duty
-    gap: float  # largest remaining market gap
+    gap: float  # largest remaining gap
     rounds: int
 
 
 def baseline(economy: Economy) -> Baseline:
-    # Only part of each sale is income; the rest pays for materials, which
-    # would otherwise be counted twice.
-    trade = economy.trade * economy.value_added_share
-    duty = trade * economy.tariff
-    exports_and_home = trade.sum(axis=(0, 2))
-    imports_and_home = trade.sum(axis=(0, 1))
-    revenue = duty.sum(axis=(0, 1))
+    trade, inputs = economy.trade, economy.inputs
+    spending = trade * (1.0 + economy.tariff)
+    revenue = spending.sum(axis=(0, 1)) - trade.sum(axis=(0, 1))
     labour = economy.gdp - revenue
-    local = labour - exports_and_home
-    if (local <= 0).any():
-        bad = [economy.codes[k] for k in np.flatnonzero(local <= 0)]
-        raise ValueError(f"Manufacturing is larger than the whole economy in: {bad}")
-    by_industry = (trade + duty).sum(axis=1)
-    income = by_industry.sum(axis=0) + local
+    traded_sales = trade.sum(axis=2).T
+    value_added = 1.0 - inputs.sum(axis=2)
+    # The sector that is not traded earns whatever GDP the industries do not.
+    rest = labour - (value_added[:, :-1] * traded_sales).sum(axis=1)
+    _require(economy, rest > 0, "Manufacturing is larger than the whole economy")
+    local = rest / value_added[:, -1]
+    sales = np.column_stack([traded_sales, local])
+    bought = np.column_stack([spending.sum(axis=1).T, local])
+    # Households buy what firms do not.
+    final = bought - np.einsum("jsk,js->jk", inputs, sales)
+    _require(economy, (final > 0).all(axis=1), "Firms buy more than there is")
     unit = float(labour.sum())
-    return Baseline(
-        spending=(trade + duty) / by_industry[:, None, :],
-        weights=by_industry / income,
-        local_weight=local / income,
+    exports = trade.sum(axis=(0, 2))
+    imports = trade.sum(axis=(0, 1))
+    base = Baseline(
+        spending=spending / spending.sum(axis=1, keepdims=True),
+        inputs=inputs,
+        weights=final / final.sum(axis=1, keepdims=True),
+        sales=sales / unit,
         labour=labour / unit,
         revenue=revenue / unit,
-        deficit=(imports_and_home - exports_and_home) / unit,
+        deficit=(imports - exports) / unit,
         tariff=economy.tariff,
         theta=economy.theta,
         unit=unit,
+        slope=np.empty((0, 0)),
     )
+    return replace(base, slope=_measure_slope(_World(base, base.tariff), np.zeros(len(labour))))
+
+
+def _require(economy: Economy, fine: NDArray[np.bool_], problem: str) -> None:
+    if not fine.all():
+        raise ValueError(f"{problem} in: {[economy.codes[k] for k in np.flatnonzero(~fine)]}")
+
+
+class _World:
+    """Prices, sales and gaps under one set of tariffs, for any wages asked for.
+
+    Each search starts from the last answer, so nearby wages are quick.
+    """
+
+    def __init__(self, base: Baseline, tariff: Array) -> None:
+        self.base = base
+        self.tariff = tariff
+        self.value_added = base.value_added
+        # How much a tariff change alone moves each supplier's competitiveness.
+        change = (1.0 + tariff) / (1.0 + base.tariff)
+        self.push = base.spending * change ** -base.theta[:, None, None]
+        self.log_price = np.zeros_like(base.sales)
+        self.sales = base.sales
+
+    def gaps(self, log_wage: Array) -> Array:
+        """What each country's sales pay for work, minus its wage bill."""
+        self._find_prices(log_wage)
+        self.labour = np.exp(log_wage) * self.base.labour
+        self._find_sales()
+        return np.asarray((self.value_added * self.sales).sum(axis=1) - self.labour)
+
+    def _find_prices(self, log_wage: Array) -> None:
+        theta = self.base.theta
+        for _ in range(MAX_INNER_ROUNDS):
+            log_cost = self.value_added * log_wage[:, None] + np.einsum(
+                "jsk,jk->js", self.base.inputs, self.log_price
+            )
+            appeal = np.exp(-theta * log_cost[:, :-1]).T  # [s, i]
+            total = np.einsum("sij,si->js", self.push, appeal)
+            new = np.column_stack([-np.log(total) / theta, log_cost[:, -1]])
+            moved = np.abs(new - self.log_price).max()
+            self.log_price = new
+            if moved < INNER_TOLERANCE:
+                break
+        else:
+            raise NoEquilibrium("Prices did not settle")
+        self.log_cost = log_cost
+        self.shares = self.push * appeal[:, :, None] / total.T[:, None, :]
+
+    def _find_sales(self) -> None:
+        base = self.base
+        paid = self.shares / (1.0 + self.tariff)  # share of spending that reaches the exporter
+        duty = 1.0 - paid.sum(axis=1).T  # [j, s]: share that is tariff revenue
+        kept = 1.0 - (base.weights[:, :-1] * duty).sum(axis=1)
+        for _ in range(MAX_INNER_ROUNDS):
+            by_firms = np.einsum("jsk,js->jk", base.inputs, self.sales)
+            # Households spend the revenue, including the revenue on their own purchases.
+            income = (self.labour + base.deficit + (by_firms[:, :-1] * duty).sum(axis=1)) / kept
+            bought = by_firms + base.weights * income[:, None]
+            new = np.column_stack([np.einsum("sij,js->is", paid, bought[:, :-1]), bought[:, -1]])
+            moved = np.abs(new - self.sales).max()
+            self.sales = new
+            if moved < INNER_TOLERANCE:
+                break
+        else:
+            raise NoEquilibrium("Sales did not settle")
+        self.income = income
+        self.flows = paid * bought[:, :-1].T[:, None, :]
+
+
+def _measure_slope(world: _World, log_wage: Array) -> Array:
+    """Nudge each wage in turn, and see how every gap moves."""
+    n = len(log_wage)
+    start = world.gaps(log_wage)
+    slope = np.empty((n, n))
+    for k in range(n):
+        slope[:, k] = (world.gaps(log_wage + np.eye(n)[k] * NUDGE) - start) / NUDGE
+    return slope
+
+
+def _invert(slope: Array, labour: Array) -> Array:
+    """The inverse of the slope, with one equation swapped.
+
+    The gaps always sum to zero, so one equation is spare. The last one keeps
+    world income from work, the unit of account, at 1 instead.
+    """
+    swapped = slope.copy()
+    swapped[-1] = labour
+    return np.asarray(np.linalg.inv(swapped))
 
 
 def solve(base: Baseline, tariff: Array) -> Outcome:
-    n = len(base.labour)
-    theta = base.theta[:, None, None]
-    # How much a tariff change alone moves each supplier's competitiveness.
-    push = base.spending * ((1.0 + tariff) / (1.0 + base.tariff)) ** -theta
-    log_wage = np.zeros(n)
+    world = _World(base, tariff)
+    inverse = _invert(base.slope, base.labour)
 
-    rounds = 0
-    while True:
-        rounds += 1
-        wage = np.exp(log_wage)
-        raw = push * wage[None, :, None] ** -theta
-        total = raw.sum(axis=1)  # [s, j]: price index of industry s, to the power -theta
-        shares = raw / total[:, None, :]
-        # Share of j's spending that reaches exporter i before duty, by industry.
-        paid = shares / (1.0 + tariff) * base.weights[:, None, :]
-        reach = paid.sum(axis=0)  # [i, j]
-        # Spending = wages + deficit + revenue, and revenue is itself a share of spending.
-        kept = base.local_weight + reach.sum(axis=0)
-        labour = wage * base.labour
-        income = (labour + base.deficit) / kept
-        sales = reach @ income + base.local_weight * income
-        excess = sales - labour
-        gap = float(np.abs(excess).max())
-        if gap < TOLERANCE:
-            break
+    def residual(log_wage: Array) -> Array:
+        gaps = world.gaps(log_wage)
+        gaps[-1] = world.labour.sum() - 1.0
+        return gaps
+
+    log_wage = np.zeros(len(base.labour))
+    gaps = residual(log_wage)
+    rounds = 1
+    while float(np.abs(gaps).max()) > TOLERANCE:
         if rounds == MAX_ROUNDS:
-            raise RuntimeError(f"No equilibrium found after {rounds} rounds, gap {gap:.1e}")
-        slope = _slope(base, shares, paid, reach, kept, labour, income)
-        # The gaps always sum to zero, so one equation is spare. Use it to keep
-        # world income from work, the unit of account, at 1.
-        slope[-1] = labour
-        excess[-1] = labour.sum() - 1.0
-        step = np.linalg.solve(slope, -excess)
-        log_wage += step * min(1.0, MAX_STEP / float(np.abs(step).max()))
+            raise NoEquilibrium(f"Wages did not settle in {rounds} rounds")
+        if rounds % MEASURE_AGAIN == 0:
+            inverse = _invert(_measure_slope(world, log_wage), world.labour)
+        rounds += 1
+        step = -inverse @ gaps
+        step *= min(1.0, MAX_STEP / float(np.abs(step).max()))
+        log_wage = log_wage + step
+        new = residual(log_wage)
+        # Broyden's update: the smallest change to the slope that explains what just happened.
+        seen = inverse @ (new - gaps)
+        inverse += np.outer(step - seen, step @ inverse) / (step @ seen)
+        gaps = new
 
-    price = np.exp(
-        base.local_weight * log_wage
-        - (base.weights * np.log(total) / base.theta[:, None]).sum(axis=0)
-    )
+    price = np.exp((base.weights * world.log_price).sum(axis=1))
+    labour, income = world.labour, world.income
     revenue = income - labour - base.deficit
     old = base.income
     return Outcome(
@@ -138,37 +244,13 @@ def solve(base: Baseline, tariff: Array) -> Outcome:
         from_wages=(labour / price - base.labour) / old,
         from_revenue=(revenue / price - base.revenue) / old,
         from_deficit=(base.deficit / price - base.deficit) / old,
-        wage=wage,
+        wage=np.exp(log_wage),
         price=price,
         income=income,
         revenue=revenue,
-        flows=paid * income,
-        gap=gap,
+        sales=world.sales,
+        output=world.sales / base.sales / np.exp(world.log_cost),
+        flows=world.flows,
+        gap=float(np.abs(gaps).max()),
         rounds=rounds,
     )
-
-
-def _slope(
-    base: Baseline,
-    shares: Array,
-    paid: Array,
-    reach: Array,
-    kept: Array,
-    labour: Array,
-    income: Array,
-) -> Array:
-    """How each country's market gap [row] moves with the log of each wage [column]."""
-    theta = base.theta[:, None, None]
-    # A dearer k sells less itself...
-    slope = -np.diag((theta * paid * income).sum(axis=(0, 2)))
-    # ...and leaves room for its rivals i in every market j.
-    for s in range(len(base.theta)):
-        slope += base.theta[s] * (paid[s] * income) @ shares[s].T
-    # `kept` moves too, because the mix of suppliers changes how much duty is paid.
-    lost = -(theta * (paid - shares * paid.sum(axis=1, keepdims=True))).sum(axis=0)  # [k, j]
-    spend = reach + np.diag(base.local_weight)  # [i, j]
-    slope -= (spend * (income / kept)) @ lost.T
-    # A higher wage in k is also more spending by k, and a higher wage bill in k.
-    slope += spend * (labour / kept)
-    slope -= np.diag(labour)
-    return np.asarray(slope)

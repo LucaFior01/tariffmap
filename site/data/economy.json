@@ -313,10 +313,6 @@
    "gdp": 7702.938
   },
   {
-   "code": "KHM",
-   "gdp": 29355.666
-  },
-  {
    "code": "KOR",
    "gdp": 1710196.757
   },
@@ -626,7 +622,7 @@
   },
   {
    "code": "ROW",
-   "gdp": 1907318.037
+   "gdp": 1936673.703
   }
  ],
  "industries": [
@@ -667,7 +663,6 @@
    "theta": 3.06
   }
  ],
- "value_added_share": 0.312702,
  "customs_unions": {
   "EU": [
    "AUT",
@@ -702,17 +697,18 @@
  },
  "year": 2017,
  "checks": {
-  "economies": 157,
+  "economies": 156,
   "folded_into_rest_of_world": [
    "ERI",
    "IRQ",
+   "KHM",
    "MHL",
    "SOM",
    "SYR",
    "TKM",
    "VEN"
   ],
-  "international_trade_musd": 10245167,
+  "international_trade_musd": 10245151,
   "tariff_filled_share_of_trade": 0.03,
   "tariff_filled_importers": [
    "BWA",
@@ -811,6 +807,90 @@
    "VNM",
    "YEM",
    "ZMB"
-  ]
+  ],
+  "inputs_borrowed": [
+   "AFG",
+   "AGO",
+   "ALB",
+   "ARE",
+   "ARM",
+   "AZE",
+   "BDI",
+   "BEN",
+   "BFA",
+   "BHR",
+   "BHS",
+   "BIH",
+   "BLZ",
+   "BMU",
+   "BOL",
+   "BRB",
+   "BTN",
+   "BWA",
+   "CAF",
+   "COG",
+   "CPV",
+   "CUB",
+   "DOM",
+   "DZA",
+   "ECU",
+   "ETH",
+   "FJI",
+   "GAB",
+   "GEO",
+   "GHA",
+   "GMB",
+   "GTM",
+   "HND",
+   "HTI",
+   "IRN",
+   "JAM",
+   "KEN",
+   "KGZ",
+   "KWT",
+   "LBN",
+   "LBR",
+   "LBY",
+   "LCA",
+   "LKA",
+   "MAC",
+   "MDA",
+   "MDG",
+   "MDV",
+   "MKD",
+   "MLI",
+   "MNE",
+   "MNG",
+   "MOZ",
+   "MUS",
+   "MWI",
+   "NAM",
+   "NER",
+   "NIC",
+   "NPL",
+   "OMN",
+   "PAN",
+   "PNG",
+   "PRY",
+   "PSE",
+   "QAT",
+   "RWA",
+   "SLE",
+   "SLV",
+   "SRB",
+   "SUR",
+   "SWZ",
+   "TJK",
+   "TON",
+   "TTO",
+   "TZA",
+   "UGA",
+   "URY",
+   "UZB",
+   "YEM",
+   "ZMB",
+   "ZWE"
+  ],
+  "inputs_moved_share": 0.029
  }
 }
