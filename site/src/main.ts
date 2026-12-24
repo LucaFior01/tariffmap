@@ -18,6 +18,7 @@ import { WORLD_VIEW, WorldMap, type Palette } from "./map";
 import type { Outcome } from "./model";
 import { formatScenario, parseScenario, vocabulary, type Scenario } from "./scenario";
 import { decodeState, encodeState, type AppState, type Language } from "./state";
+import { storeHidden, storedHidden } from "./notes";
 import { STORIES, scenarioOf, storyOf } from "./stories";
 import { THEME_CHOICES, resolveTheme, storeChoice, storedChoice, watchSystemTheme } from "./theme";
 import type { Reply, Request } from "./worker";
@@ -83,6 +84,7 @@ function run(economy: Economy, meta: EconomyMeta, shapes: Feature<Geometry, Coun
   let theme: Theme = "light";
   let outcome: Outcome | null = null;
   let hovered: string | null = null;
+  let notesHidden = storedHidden();
 
   const placeName = (lang: Language, code: string): string => {
     if (code === "WLD" || code === "EU" || code === "ROW") return t(lang, `place_${code}`);
@@ -193,7 +195,7 @@ function run(economy: Economy, meta: EconomyMeta, shapes: Feature<Geometry, Coun
     if (outcome === null || code === null) card.innerHTML = `<p class="card-hint">${t(state.lang, "choose_country")}</p>`;
     else {
       const colour = colourScale(colourDomain([...outcome.realIncome]), theme);
-      card.innerHTML = cardHtml({ lang: state.lang, code, name, economy, meta, outcome, colour });
+      card.innerHTML = cardHtml({ lang: state.lang, code, name, economy, meta, outcome, colour, notesHidden });
     }
     byId("card-close").hidden = state.country === null;
     byId<HTMLSelectElement>("find").value = state.country ?? "";
@@ -301,6 +303,11 @@ function run(economy: Economy, meta: EconomyMeta, shapes: Feature<Geometry, Coun
       storeChoice(themeChoice);
       theme = resolveTheme(themeChoice, systemDark);
       showTheme();
+    } else if (button.dataset["notes"] !== undefined) {
+      notesHidden = !notesHidden;
+      storeHidden(notesHidden);
+      showCard();
+      document.querySelector<HTMLElement>("[data-notes]")?.focus({ preventScroll: true });
     } else if (country !== undefined) choose(country);
   });
   byId("card-close").addEventListener("click", () => choose(null));

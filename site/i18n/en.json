@@ -87,5 +87,8 @@
   "note_tradewar_short": "What the US and China had added on each other's goods in 2019, industry by industry. Clothes were still mostly spared, and China had suspended its extra tariff on American cars.",
   "war_title": "US and Chinese tariffs of 2019, points added",
   "war_us": "US on China",
-  "war_china": "China on US"
+  "war_china": "China on US",
+  "notes_hide": "Hide notes",
+  "notes_show": "Show {count} notes",
+  "notes_show_one": "Show 1 note"
 }

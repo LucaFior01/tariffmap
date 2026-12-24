@@ -87,5 +87,8 @@
   "note_tradewar_short": "Quanto Stati Uniti e Cina avevano aggiunto sui beni l'uno dell'altra nel 2019, industria per industria. L'abbigliamento era ancora quasi risparmiato e la Cina aveva sospeso il dazio extra sulle auto americane.",
   "war_title": "Dazi USA e cinesi del 2019, punti in più",
   "war_us": "USA su Cina",
-  "war_china": "Cina su USA"
+  "war_china": "Cina su USA",
+  "notes_hide": "Nascondi le note",
+  "notes_show": "Mostra {count} note",
+  "notes_show_one": "Mostra 1 nota"
 }
