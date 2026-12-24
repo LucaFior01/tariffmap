@@ -3,6 +3,7 @@
 import type { Economy, EconomyMeta } from "./economy";
 import { formatDollars, formatPercent, industryName, t, type StringKey } from "./i18n";
 import type { Outcome } from "./model";
+import { toggleLabel } from "./notes";
 import type { Language } from "./state";
 
 /** Partners whose trade with `country` changes most, largest first, in million dollars. */
@@ -48,10 +49,11 @@ interface CardContent {
   meta: EconomyMeta;
   outcome: Outcome;
   colour: (value: number) => string;
+  notesHidden: boolean;
 }
 
 export function cardHtml(content: CardContent): string {
-  const { lang, code, name, economy, meta, outcome, colour } = content;
+  const { lang, code, name, economy, meta, outcome, colour, notesHidden } = content;
   const k = economy.codes.indexOf(code);
   if (k < 0) return `<h2 class="card-name">${name(code)}</h2><p class="card-note">${t(lang, noDataReason(meta, code))}</p>`;
   const total = outcome.realIncome[k] ?? 0;
@@ -103,5 +105,6 @@ export function cardHtml(content: CardContent): string {
     </dl>
     ${industries === "" ? "" : `<h3>${t(lang, "output_shift")}</h3><dl class="card-rows">${industries}</dl>`}
     ${shifts("exports")}${shifts("imports")}
-    ${warnings.map((text) => `<p class="card-warning">${text}</p>`).join("")}`;
+    ${warnings.length === 0 ? "" : `<button type="button" class="notes-toggle" data-notes aria-expanded="${!notesHidden}">${toggleLabel(lang, notesHidden, warnings.length)}</button>`}
+    ${notesHidden ? "" : warnings.map((text) => `<p class="card-warning">${text}</p>`).join("")}`;
 }
