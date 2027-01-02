@@ -1,5 +1,7 @@
 # tariffmap
 
+> **This map has moved.** It now lives in [my portfolio repository](https://github.com/LucaFior01/lucafior01.github.io/tree/main/tariffmap), with its full history. This repository stays for its old pull requests and is no longer updated. The map itself is at the same address: https://lucafior01.github.io/tariffmap/
+
 Who pays for a tariff? A world map where you raise or cut a tariff and see which countries end up better or worse off, in English and Italian. A trade model runs in your browser each time you change something, so there is no server.
 
 ![The map after the 2018-19 trade war: China and the United States lose, Vietnam and Mexico gain](docs/map.png)
